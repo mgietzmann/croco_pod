@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Create a CROCO configuration in this workspace, using the CROCO source baked
+# into the image ($CROCO_DIR) and croco_pytools ($PYTOOLS_DIR).
+#
+#   croco-new-config NAME [OPTIONS]
+#
+#   NAME     configuration name; created at $CROCO_CONFIGS/NAME
+#   OPTIONS  comma-separated create_config.bash options
+#            (default: oce-dev,pytools,test_cases). See: $CROCO_DIR/create_config.bash -h
+#
+# Also fixes the generated jobcomp for ARM64 (gfortran there has no
+# -mcmodel=medium, which jobcomp passes by default).
+set -euo pipefail
+
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+[[ $# -ge 1 && $1 != -h && $1 != --help ]] || usage $(( $# == 0 ))
+
+NAME=$1
+OPTS=${2:-oce-dev,pytools,test_cases}
+CONFIGS=${CROCO_CONFIGS:?CROCO_CONFIGS is not set}
+
+if [[ -e $CONFIGS/$NAME ]]; then
+    echo "error: $CONFIGS/$NAME already exists" >&2
+    exit 1
+fi
+mkdir -p "$CONFIGS"
+
+# create_config.bash looks for croco_pytools at $PWD/../croco_pytools, which is
+# $PYTOOLS_DIR when run from $CROCO_DIR. It also only splits -o on the first
+# comma, so pass the options space-separated instead.
+cd "$CROCO_DIR"
+./create_config.bash -f \
+    -s "$CROCO_DIR" \
+    -d "$CONFIGS" \
+    -w "$CONFIGS" \
+    -n "$NAME" \
+    -o "${OPTS//,/ }"
+
+# ARM64: drop -mcmodel=medium from jobcomp's default gfortran flags.
+if [[ $(uname -m) == aarch64 ]]; then
+    find "$CONFIGS/$NAME" -name jobcomp -exec sed -i 's/ -mcmodel=medium//' {} +
+fi
+
+echo
+echo "Created $CONFIGS/$NAME"
