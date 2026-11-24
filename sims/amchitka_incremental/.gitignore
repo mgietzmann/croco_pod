@@ -1,0 +1,8 @@
+# Track only the jobcomp/croco configuration; everything else (build, output,
+# jobcomp's PISCES/sediment/MUSTANG namelist copies) is ignored.
+*
+!.gitignore
+!jobcomp
+!cppdefs.h
+!param.h
+!croco.in
