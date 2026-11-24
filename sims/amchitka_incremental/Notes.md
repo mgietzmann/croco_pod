@@ -10,11 +10,14 @@
 
 ## Timings
 
-KH_INST, 128 cells in x, dx = dz = 2 m, 3200 steps of 0.3 s, serial, `real` time of `./croco` (one run
-each, includes writing 161 history records). `NDTFAST` was raised with depth to hold `Cu_max` near 0.52.
+KH_INST, 256 m wide (640 m at dx = 20 m), dz = 2 m, dy = dx, 3200 steps of 0.3 s, serial, `real` time
+of `./croco` (one run each, includes writing 161 history records). `NDTFAST` was chosen to hold `Cu_max`
+near 0.52. The last case run for 12800 steps (3840 s) took 35.3 s.
 
-| Depth (m) | N | NDTFAST | Cu_max | Time (s) |
-|---|---|---|---|---|
-| 256 | 128 | 20 | 0.532 | 34.5 |
-| 384 | 192 | 25 | 0.521 | 61.6 |
-| 512 | 256 | 29 | 0.518 | 99.3 |
+| Depth (m) | N | dx (m) | LLm0 | NDTFAST | Cu_max | Time (s) |
+|---|---|---|---|---|---|---|
+| 256 | 128 | 2 | 128 | 20 | 0.532 | 34.5 |
+| 384 | 192 | 2 | 128 | 25 | 0.521 | 61.6 |
+| 512 | 256 | 2 | 128 | 29 | 0.518 | 99.3 |
+| 512 | 256 | 4 | 64 | 15 | 0.501 | 32.0 |
+| 512 | 256 | 20 | 32 | 3 | 0.501 | 10.2 |

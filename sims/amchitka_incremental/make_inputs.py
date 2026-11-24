@@ -15,8 +15,8 @@ import numpy as np
 from netCDF4 import Dataset
 
 # Grid (must match param.h)
-LLM, MMM, N = 128, 1, 256
-DX = 2.0          # m
+LLM, MMM, N = 32, 1, 256
+DX = 20.0         # m
 DEPTH = 512.0     # m, flat bottom
 KH_DEPTH = 256.0  # m, depth of the stock case; sets the profiles below
 F = 0.0           # Coriolis parameter, 1/s
@@ -27,10 +27,10 @@ HC = 1.0e16
 # Shear layer and seed
 Z0 = -0.5 * KH_DEPTH   # centre, m
 DU = 1.0               # m/s; layers move at -DU (top) and +DU (bottom)
-HU = 10.0              # half-thickness, m
+HU = 40.0              # half-thickness, m
 HUP = 0.15 * KH_DEPTH  # vertical scale of the seed, m
 SEED = 0.01            # amplitude, fraction of DU
-NWAVES = 2             # waves across the box
+NWAVES = 1             # waves across the box
 
 
 def density(z):
@@ -39,7 +39,7 @@ def density(z):
     Below KH_DEPTH the same formula carries on, so the weak linear part keeps
     cooling with depth.
     """
-    drho, htemp = 1.2, 10.0
+    drho, htemp = 0.075, 10.0
     return 13.0 + drho * (0.1 * (z - Z0) / KH_DEPTH + np.tanh((z - Z0) / htemp))
 
 
