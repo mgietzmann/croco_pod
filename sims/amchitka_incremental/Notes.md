@@ -10,9 +10,10 @@
 
 ## Timings
 
-KH_INST, 256 m wide (640 m at dx = 20 m), dz = 2 m, dy = dx, 3200 steps of 0.3 s, serial, `real` time
-of `./croco` (one run each, includes writing 161 history records). `NDTFAST` was chosen to hold `Cu_max`
-near 0.52. The last case run for 12800 steps (3840 s) took 35.3 s.
+KH_INST, width = dx * LLm0, dz = 2 m, dy = dx, 0.3 s steps, 3200 of them unless noted, serial, `real`
+time of `./croco` (one run each, including history output: 161 records, 76 for the 6000-step runs).
+`NDTFAST` was chosen to hold `Cu_max` near 0.5. The 512 m, dx = 20 m case also ran for 12800 steps (with
+drho = 0.075, 161 records): 35.3 s.
 
 | Depth (m) | N | dx (m) | LLm0 | NDTFAST | Cu_max | Time (s) |
 |---|---|---|---|---|---|---|
@@ -21,3 +22,5 @@ near 0.52. The last case run for 12800 steps (3840 s) took 35.3 s.
 | 512 | 256 | 2 | 128 | 29 | 0.518 | 99.3 |
 | 512 | 256 | 4 | 64 | 15 | 0.501 | 32.0 |
 | 512 | 256 | 20 | 32 | 3 | 0.501 | 10.2 |
+| 1100 | 550 | 20 | 32 | 5 | 0.441 | 47.6 (6000 steps) |
+| 1100 | 550 | 20 | 55 | 5 | 0.441 | 84.8 (6000 steps) |
