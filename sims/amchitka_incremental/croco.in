@@ -19,7 +19,7 @@ restart:          NRST, NRPFRST / filename
                           khinst_rst.nc
 
 history: LDEFHIS, NWRT, NRPFHIS / filename 
-            T     400      0 
+            T      20      0 
                          khinst_his.nc 
 
 primary_history_fields: zeta UBAR VBAR  U  V   wrtT(1:NT)
