@@ -1668,8 +1668,8 @@
 # define W_VADV_WENO5
 # undef  SALINITY
 # undef  PASSIVE_TRACER
-# define ANA_GRID
-# define ANA_INITIAL
+# undef  ANA_GRID
+# undef  ANA_INITIAL
 # define ANA_SMFLUX
 # define ANA_STFLUX
 # undef  ANA_SRFLUX

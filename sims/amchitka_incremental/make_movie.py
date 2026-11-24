@@ -1,11 +1,15 @@
 #!/usr/bin/env python
-"""Movie of temperature in the x-z slice from a CROCO history file.
+"""Movie of the "temp" tracer in the x-z slice from a CROCO history file.
 
-Usage: python make_movie.py [history.nc] [movie.mp4] [--fps 12]
+Usage: python make_movie.py [history.nc] [movie.mp4] [--sigma]
+                            [--zlim BOTTOM TOP] [--fps 12]
 
+By default the tracer is temperature. Use --sigma when it carries sigma-theta
+(lin_EOS_cff = 0 0 0 -1 0 in croco.in).
 Also writes <movie>_frames.png, a six-panel still of the same run.
-The colour scale is fixed for the whole movie and centred on the midpoint of
-the initial temperature range. Grid values are drawn without interpolation.
+The colour scale is fixed for the whole movie: it spans the initial range inside
+the depth window and is centred on its midpoint. Red is light, blue is dense, in both cases.
+Grid values are drawn without interpolation.
 """
 import argparse
 
@@ -18,8 +22,7 @@ from matplotlib.animation import FFMpegWriter, FuncAnimation
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 
 SURFACE, INK, INK2 = "#fcfcfb", "#0b0b0b", "#52514e"
-CMAP = LinearSegmentedColormap.from_list(
-    "cold_warm", ["#0d366b", "#2a78d6", "#f0efec", "#e34948", "#7a1a1a"])
+COLORS = ["#0d366b", "#2a78d6", "#f0efec", "#e34948", "#7a1a1a"]  # cold to warm
 
 plt.rcParams.update({
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE,
@@ -29,9 +32,20 @@ plt.rcParams.update({
 
 parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 parser.add_argument("history", nargs="?", default="khinst_his.nc")
-parser.add_argument("movie", nargs="?", default="khinst_temp.mp4")
+parser.add_argument("movie", nargs="?", default=None)
+parser.add_argument("--zlim", nargs=2, type=float, metavar=("BOTTOM", "TOP"),
+                    help="depth window in m, e.g. --zlim -700 -400 (default: full depth)")
+parser.add_argument("--sigma", action="store_true",
+                    help="the temp tracer carries sigma-theta")
 parser.add_argument("--fps", type=int, default=12)
 args = parser.parse_args()
+if args.sigma:
+    NAME, CBAR, COLORS = "sigma-theta", "sigma-theta (kg/m³)", COLORS[::-1]
+else:
+    NAME, CBAR = "temperature", "temperature (°C)"
+if args.movie is None:
+    args.movie = "khinst_sigma.mp4" if args.sigma else "khinst_temp.mp4"
+CMAP = LinearSegmentedColormap.from_list("light_dense", COLORS)
 
 nc = netCDF4.Dataset(args.history)
 time = np.asarray(nc["scrum_time"][:])
@@ -57,9 +71,12 @@ def z_edges(it):
 
 
 x_edges = np.broadcast_to(x, (s_w.size, x.size))
-norm = TwoSlopeNorm(vmin=temp[0].min(),
-                    vcenter=0.5 * (temp[0].min() + temp[0].max()),
-                    vmax=temp[0].max())
+zlim = tuple(args.zlim) if args.zlim else (-h.max(), 0.0)
+z0_mid = 0.5 * (z_edges(0)[1:, 0] + z_edges(0)[:-1, 0])
+window = temp[0][(z0_mid > zlim[0]) & (z0_mid < zlim[1])]
+norm = TwoSlopeNorm(vmin=window.min(),
+                    vcenter=0.5 * (window.min() + window.max()),
+                    vmax=window.max())
 
 
 def draw(ax, it):
@@ -68,9 +85,8 @@ def draw(ax, it):
 
 
 def style(ax):
-    ax.set(aspect="equal", xlim=(x[0], x[-1]), ylim=(-h.max(), 0),
-           xticks=np.linspace(x[0], x[-1], 5),
-           yticks=np.linspace(-h.max(), 0, 5))
+    ax.set(aspect="equal", xlim=(x[0], x[-1]), ylim=zlim,
+           xticks=np.linspace(x[0], x[-1], 3))
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
 
@@ -82,7 +98,7 @@ def label(ax):
 
 # Movie
 fig, ax = plt.subplots(figsize=(7.2, 6.4), layout="constrained")
-fig.colorbar(draw(ax, 0), ax=ax, label="temperature (°C)", shrink=0.8)
+fig.colorbar(draw(ax, 0), ax=ax, label=CBAR, shrink=0.8, extend="both")
 style(ax)
 label(ax)
 title = ax.set_title("", loc="left")
@@ -92,7 +108,7 @@ def update(it):
     for mesh in list(ax.collections):
         mesh.remove()
     draw(ax, it)
-    title.set_text(f"KH_INST temperature, t = {time[it]:.0f} s")
+    title.set_text(f"KH_INST {NAME}, t = {time[it]:.0f} s")
     return ax.collections
 
 
@@ -111,7 +127,7 @@ for ax, it in zip(axes.flat, picks):
     mesh = draw(ax, it)
     style(ax)
     ax.set_title(f"t = {time[it]:.0f} s", loc="left")
-fig.colorbar(mesh, ax=axes, label="temperature (°C)", shrink=0.7)
+fig.colorbar(mesh, ax=axes, label=CBAR, shrink=0.7, extend="both")
 fig.supxlabel("x (m)", color=INK2)
 fig.supylabel("z (m)", color=INK2)
 still = args.movie.rsplit(".", 1)[0] + "_frames.png"

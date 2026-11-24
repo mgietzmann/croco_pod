@@ -10,9 +10,12 @@ time_stepping_nbq: NDTNBQ    CSOUND_NBQ    VISC2_NBQ
 S-coord: THETA_S,   THETA_B,    Hc (m)
            0          0        1.e16 
 
+grid:  filename
+                          croco_grd.nc
+
 initial: NRREC  filename
-          0 
-                          khinst_rst.nc
+          1
+                          croco_ini.nc
 
 restart:          NRST, NRPFRST / filename
                   1600      -1
