@@ -17,6 +17,9 @@ initial: NRREC  filename
           1
                           croco_ini.nc
 
+boundary: filename
+                          croco_bry.nc
+
 restart:          NRST, NRPFRST / filename
                   1600      -1
                           khinst_rst.nc
@@ -36,6 +39,9 @@ rho0:
 
 bottom_drag:     RDRG(m/s),  RDRG2, Zob [m],  Cdb_min, Cdb_max
                    0.          0.    0.          0.      0.
+
+nudg_cof:    TauT_in, TauT_out, TauM_in, TauM_out  [days for all]
+             1.       180.      1.       180.
 
 gamma2:
                  1.

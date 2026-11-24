@@ -29,11 +29,17 @@ HC = 1.0e16
 
 # Shear layer and seed
 Z0 = -0.5 * DEPTH      # centre, m
-DU = 1.0               # m/s; layers move at -DU (top) and +DU (bottom)
+DU = 0.0               # m/s; layers move at -DU (top) and +DU (bottom)
 HU = 40.0              # half-thickness, m
 HUP = 0.15 * KH_DEPTH  # vertical scale of the seed, m
 SEED = 0.01            # amplitude, fraction of DU
 NWAVES = 2             # waves across the box
+
+# Open edges (west and east): depth-uniform u, the same on both sides, rising
+# from 0 to EDGE_U over RAMP_S seconds (half cosine) and then held.
+EDGE_U = 0.0           # m/s
+RAMP_S = 600.0         # s
+BRY_DT, BRY_END = 10.0, 4000.0   # s, boundary file spacing and length
 
 
 def density(z):
@@ -122,6 +128,27 @@ with Dataset("croco_ini.nc", "w") as nc:
         var.units = units
         shape_ = tuple(1 if d == "time" else nc.dimensions[d].size for d in dims)
         var[0] = np.broadcast_to(data, shape_[1:]) if np.ndim(data) == 0 else data
+
+with Dataset("croco_bry.nc", "w") as nc:
+    tb = np.arange(0.0, BRY_END + BRY_DT, BRY_DT)
+    ub = EDGE_U * 0.5 * (1.0 - np.cos(np.pi * np.clip(tb / RAMP_S, 0.0, 1.0)))
+    nt = tb.size
+    for name, size in (("xi_rho", L), ("xi_u", L - 1), ("eta_rho", M),
+                       ("eta_v", M - 1), ("s_rho", N), ("bry_time", None)):
+        nc.createDimension(name, size)
+    v = nc.createVariable("bry_time", "f8", ("bry_time",))
+    v.units = "day"
+    v[:] = tb / 86400.0
+    for side, i in (("west", 0), ("east", L - 1)):
+        e = ("bry_time", "eta_rho")
+        add(nc, f"zeta_{side}", e, np.zeros((nt, M)), "meter")
+        add(nc, f"ubar_{side}", e, np.repeat(ub[:, None], M, axis=1), "meter second-1")
+        add(nc, f"vbar_{side}", ("bry_time", "eta_v"), np.zeros((nt, M - 1)), "meter second-1")
+        add(nc, f"u_{side}", ("bry_time", "s_rho", "eta_rho"),
+            np.broadcast_to(ub[:, None, None], (nt, N, M)), "meter second-1")
+        add(nc, f"v_{side}", ("bry_time", "s_rho", "eta_v"), np.zeros((nt, N, M - 1)), "meter second-1")
+        add(nc, f"temp_{side}", ("bry_time", "s_rho", "eta_rho"),
+            np.broadcast_to(temp[:, i][None, :, None], (nt, N, M)), "kilogram meter-3")
 
 print(f"{L} x {M} x {N} points, depth {h.min():g} .. {h.max():g} m, "
       f"dz {dz.min():.4g} .. {dz.max():.4g} m")

@@ -1677,7 +1677,15 @@
 # define ANA_SSFLUX
 # define ANA_BSFLUX
 # ifndef KH_INSTY
-#  define EW_PERIODIC
+#  undef  EW_PERIODIC
+#  define OBC_EAST
+#  define OBC_WEST
+#  define OBC_M2SPECIFIED
+#  define FRC_BRY
+#  define Z_FRC_BRY
+#  define M2_FRC_BRY
+#  define M3_FRC_BRY
+#  define T_FRC_BRY
 # else
 #  define NS_PERIODIC
 # endif

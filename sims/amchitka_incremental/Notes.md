@@ -66,7 +66,7 @@ marked as theory or guess.
 - The KH_INST key turns on `PGF_FLAT_BOTTOM`. It is undefined in `cppdefs.h` after the `cppdefs_dev.h`
   include; on a flat bottom this changed w and sigma-theta by no more than 1e-5.
 - `CSOUND_NBQ` = 10 m/s is far below the guideline in `initial_nbq.F`. All flat-bottom runs finished
-  with it anyway (NBQ_PERF). Not tested with a tide or open edges.
+  with it anyway (NBQ_PERF). See "Open edges" below for what happens with open edges.
 
 ## Slopes: NBQ_PRECISE and the sound speed
 
@@ -105,3 +105,37 @@ drho = 0.075, 161 records): 35.3 s.
 | 512 | 256 | 20 | 32 | 3 | 0.501 | 10.2 |
 | 1100 | 550 | 20 | 32 | 5 | 0.441 | 47.6 (6000 steps) |
 | 1100 | 550 | 20 | 55 | 5 | 0.441 | 84.8 (6000 steps) |
+
+## Open edges: OBC_M2SPECIFIED
+
+Setup: bump at rest, NBQ_PRECISE, west and east open, boundary file (`croco_bry.nc`) with still water and
+the paper's density profile, no sponge. The default for the depth-average flow is `OBC_M2CHARACT`.
+
+- **OBC_M2CHARACT blew up at rest** (c = 200, NDTFAST 5: step 2150, 645 s). With `SPONGE` it died sooner
+  (step 898). **OBC_M2SPECIFIED finished** 6000 steps and matches the closed (periodic) still run:
+  max |u| 6.5e-7, max |w| 1.2e-7 m/s at 1800 s.
+- **What goes wrong.** NBQ water is compressible, so the column rings like an organ pipe: fixed at the
+  floor, free at the surface, period 4 * depth / CSOUND_NBQ. OBC_M2CHARACT lets water out when the surface
+  is high. In this mode the surface is high because the column is stretched, when its pressure is low, so
+  the edge pulls water out just when that adds energy. The mode grows from roundoff.
+- **Evidence.**
+  - c = 200: period 19.8 s (20.0-22.0 s expected), w zero at the floor and largest near the surface,
+    growth 0.042 1/s.
+  - Pressure (from saved u, w and zeta) is opposite in sign to the surface height (correlation -0.96), and
+    the work done by the edges is about 0.9 of the energy growth (correlation 0.997). Estimated, since
+    pressure is not saved.
+  - Predicted before running, c = 520 and NDTFAST 10: period 8 s and continued growth of 0.04-0.08 1/s.
+    Got 7.95 s and 0.053, and it blew up at step 1913. A faster sound speed is not a cure here.
+  - Twice the width (2200 m): growth about half or less (0.015-0.021 against 0.042; fit near the noise).
+    A simple estimate, 8 * sqrt(g*H) / (pi^2 * L), gives 0.076 for 1100 m (0.042 measured) and would put a
+    14 km box at about 0.003 1/s. Not run.
+- **With a moving edge** (c = 520, NDTFAST 10, OBC_M2SPECIFIED): u ramped from 0 to 0.01 m/s over 600 s ran
+  6000 steps. The edges hold 0.0100 m/s, the crest has 0.0110 (= 1100/1000), and the surface tilt while
+  accelerating matches du/dt * width / g. u at the crest floor crept from 0.016 to 0.023 m/s from 600 to
+  1800 s; not explained. 0.10 m/s and a fast ramp not tried with OBC_M2SPECIFIED.
+- **Limits.** A pinned depth-average flow does not let surface waves leave. This is what the paper does
+  (rigid lid, same flow at both edges). The CROCO guide recommends OBC_M2CHARACT for tides; our case is
+  NBQ in a small, deep box. This does not explain the amchitka_20m blow-up at 106 s, which was too fast.
+- **Sound speed and fast steps.** The guide wants CSOUND_NBQ >= 5 * sqrt(g*H) (519 m/s) and NBQ_HADV < 1.7.
+  At c = 520, dx = 20 m: NDTFAST 7 (NBQ_HADV 1.58) died at slow step 4 on a 2-cell zig-zag next to the edge;
+  8 (1.38) and above survived 200 steps. `DIAG_CFL` (in cppdefs.h, not committed) prints these numbers.
