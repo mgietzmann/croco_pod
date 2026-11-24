@@ -8,6 +8,15 @@
   `NDTFAST` = 42 brings it back to about 0.52.
   Where CROCO computes it: `setup_grid2.F`; where it prints it: near the top of `croco.log`.
 
+- **Why the speed of sound matters so much.** NBQ replaces real sound (about 1500 m/s) with a slower
+  pseudo-acoustic wave, `CSOUND_NBQ`, that carries the nonhydrostatic pressure. Things to understand:
+  what it has to be faster than (the flow, internal waves, surface waves), why too slow goes unstable
+  rather than just inaccurate, and what too fast costs (it has to fit in a fast step: c * dtfast / dx).
+  Seen here: with c = 10 m/s the vertical velocity over the bump climbed at about 10 m/s, and with
+  NBQ_PRECISE the surface grew exponentially and the run blew up; c = 200 m/s ran through. CROCO's
+  guideline is about 5 * sqrt(g*h) (`initial_nbq.F`), about 520 m/s at 1100 m. sqrt(g*h) is the speed of
+  long waves only: in 1100 m of water a 1100 m wave travels at about 41 m/s (deep-water theory).
+
 ## What we've learned about scale
 
 Flow is u = -U tanh((z - z0)/h), U = 1 m/s, seeded with a 1% wave in u. Evidence is from our runs unless
@@ -54,10 +63,31 @@ marked as theory or guess.
 - `get_initial.F` reads no w, so only the u seed survives. Billows start about 2 minutes later (256 m case).
 - With the layer off mid-depth, removing the depth mean gives the layers unequal speeds and the billows
   drift.
-- The KH_INST key turns on `PGF_FLAT_BOTTOM`; it has to go before adding a sill.
-- `CSOUND_NBQ` = 10 m/s is far below the guideline in `initial_nbq.F` (5 * sqrt(g*h), about 520 m/s at
-  1100 m). All of these runs finished anyway, so the guideline alone does not explain the amchitka_20m
-  blow-up. Not tested with a tide or open edges.
+- The KH_INST key turns on `PGF_FLAT_BOTTOM`. It is undefined in `cppdefs.h` after the `cppdefs_dev.h`
+  include; on a flat bottom this changed w and sigma-theta by no more than 1e-5.
+- `CSOUND_NBQ` = 10 m/s is far below the guideline in `initial_nbq.F`. All flat-bottom runs finished
+  with it anyway (NBQ_PERF). Not tested with a tide or open edges.
+
+## Slopes: NBQ_PRECISE and the sound speed
+
+Test case: 100 m Gaussian bump (sigma 150 m, max slope 0.4) in the 1100 m box, paper's density profile,
++-1 m/s shear, NDTFAST 5. The floor is the NBQ default (NBQ_FREESLIP off: w = 0 at the floor), kept on
+purpose.
+
+- **At rest** (NBQ_PERF) the bump is quiet: max |u| 6.9e-7 m/s after 1800 s, about what the 1e-6 m2/s
+  vertical diffusivity should drive up the slope (estimate 7.1e-7). rx1 = 4.3 here, 13.6 in amchitka_20m.
+- **NBQ_PERF (the default) gets w wrong on a slope.** w should equal omega + u * (slope of the level).
+  With PERF it came out close to omega alone, off by up to 0.45-0.48 m/s; with PRECISE it agrees to 0.03
+  m/s or better. Same sound speed (10 m/s), so this is PERF, not the sound speed. PERF conserved volume
+  and total density content (to about 1e-13 and 1e-10), so it is not a mass problem. Cause not found in the
+  source (suspect: the slope terms that NBQ_GRID_SLOW stores and refreshes once per slow step). Flat runs
+  cannot show it, because w = omega there. amchitka and amchitka_20m use PERF on a slope: not checked.
+- **NBQ_PRECISE needs a sensible sound speed.** c = 10 m/s blew up at step 278 (83 s): the free surface
+  grew from about 0.002 m at 24 s to 17 m. c = 200 m/s finished 6000 steps, all else equal. Only these
+  two values tried, at NDTFAST 5. Not known how low it can go.
+- **Cost:** PRECISE took about 25 ms per step against 14.5 for PERF, about 1.7x (152 s for 6000 steps).
+  The sound speed costs nothing by itself unless it forces more fast steps.
+- The bump flow is a slap-and-release start with periodic sides, so do not read physics into it.
 
 ## Timings
 

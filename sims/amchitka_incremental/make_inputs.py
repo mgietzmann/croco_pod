@@ -17,7 +17,10 @@ from netCDF4 import Dataset
 # Grid (must match param.h)
 LLM, MMM, N = 55, 1, 550
 DX = 20.0         # m
-DEPTH = 1100.0    # m, flat bottom
+DEPTH = 1100.0    # m, away from the bump
+BUMP_H = 100.0    # m, height of the Gaussian bump
+BUMP_W = 150.0    # m, its standard deviation
+BUMP_X = 550.0    # m, its centre
 KH_DEPTH = 256.0  # m, depth of the stock case; sets the seed height below
 F = 0.0           # Coriolis parameter, 1/s
 
@@ -42,10 +45,10 @@ def density(z):
     return 27.489096127855454 - 1.259645060736728 * np.exp(z / 397.4708230530535)
 
 
-def levels(sc, cs):
-    """set_depth.F with NEW_S_COORD and zeta = 0."""
-    z0 = HC * sc + cs * DEPTH
-    return z0 * DEPTH * (1.0 / (DEPTH + HC))
+def levels(sc, cs, h):
+    """set_depth.F with NEW_S_COORD and zeta = 0; h may be a column depth array."""
+    z0 = HC * sc[:, None] + cs[:, None] * h
+    return z0 * h * (1.0 / (h + HC))
 
 
 L, M = LLM + 2, MMM + 2
@@ -56,16 +59,25 @@ x_u = np.arange(L - 1) * DX                 # u points i = 1 .. LLM+1
 
 sc_r = (np.arange(1, N + 1) - N - 0.5) / N
 sc_w = (np.arange(0, N + 1) - N) / N
-z_r = levels(sc_r, -sc_r**2)
-z_w = levels(sc_w, -sc_w**2)
-dz = np.diff(z_w)
+# Bump, periodic in x (nearest image)
+dist = (x_rho - BUMP_X + 0.5 * xl) % xl - 0.5 * xl
+h = DEPTH - BUMP_H * np.exp(-0.5 * (dist / BUMP_W)**2)
+z_r = levels(sc_r, -sc_r**2, h)
+h_u = 0.5 * (h[1:] + h[:-1])
+z_u = levels(sc_r, -sc_r**2, h_u)
+dz = np.diff(levels(sc_w, -sc_w**2, h_u), axis=0)
 
-base = -DU * np.tanh((z_r - Z0) / HU)
-shape = -2.0 * np.tanh((z_r - Z0) / HUP) * (1.0 - np.tanh((z_r - Z0) / HUP)**2)
+base = -DU * np.tanh((z_u - Z0) / HU)
+shape = -2.0 * np.tanh((z_u - Z0) / HUP) * (1.0 - np.tanh((z_u - Z0) / HUP)**2)
 k2 = 2.0 * NWAVES * np.pi / xl
-u = base[:, None] + SEED * DU * shape[:, None] * np.sin(k2 * x_u)[None, :]
-u -= (dz[:, None] * u).sum(axis=0) / dz.sum()      # zero depth-mean flow
-temp = np.repeat(density(z_r)[:, None], L, axis=1)
+u = base + SEED * DU * shape * np.sin(k2 * x_u)[None, :]
+# Zero depth-mean flow in every column, by changing the lower layer only: where the
+# bottom rises the lower layer speeds up and the upper layer is left alone. (Stock
+# KH_INST subtracts the mean from the whole column; over a bump that changes the
+# upper layer's transport too and shoves the interface at t = 0.)
+lower = 0.5 * (1.0 - np.tanh((z_u - Z0) / HU))
+u -= (dz * u).sum(axis=0) / (dz * lower).sum(axis=0) * lower
+temp = density(z_r)
 
 
 def add(nc, name, dims, data, units):
@@ -83,7 +95,7 @@ with Dataset("croco_grd.nc", "w") as nc:
     add(nc, "xl", ("one",), xl, "meter")
     add(nc, "el", ("one",), el, "meter")
     r2d = ("eta_rho", "xi_rho")
-    add(nc, "h", r2d, DEPTH, "meter")
+    add(nc, "h", r2d, np.broadcast_to(h, (M, L)), "meter")
     add(nc, "f", r2d, F, "second-1")
     add(nc, "pm", r2d, 1.0 / DX, "meter-1")
     add(nc, "pn", r2d, 1.0 / DX, "meter-1")
@@ -111,5 +123,6 @@ with Dataset("croco_ini.nc", "w") as nc:
         shape_ = tuple(1 if d == "time" else nc.dimensions[d].size for d in dims)
         var[0] = np.broadcast_to(data, shape_[1:]) if np.ndim(data) == 0 else data
 
-print(f"{L} x {M} x {N} points, depth {DEPTH:g} m, dz = {dz.min():.4g} m")
+print(f"{L} x {M} x {N} points, depth {h.min():g} .. {h.max():g} m, "
+      f"dz {dz.min():.4g} .. {dz.max():.4g} m")
 print(f"temp {temp.min():.4f} .. {temp.max():.4f}   u {u.min():.4f} .. {u.max():.4f}")

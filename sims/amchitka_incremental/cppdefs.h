@@ -1655,7 +1655,7 @@
 # undef  KH_INST3D
 # undef  MPI
 # define NBQ
-# undef  NBQ_PRECISE
+# define NBQ_PRECISE
 # undef  XIOS
 # define SOLVE3D
 # define NEW_S_COORD
@@ -2064,4 +2064,5 @@
 #endif /* END OF CONFIGURATION CHOICE */
 
 #include "cppdefs_dev.h"
+#undef PGF_FLAT_BOTTOM  /* on for KH_INST in cppdefs_dev.h; drops terrain terms */
 #include "set_global_definitions.h"

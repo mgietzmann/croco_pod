@@ -5,7 +5,7 @@ time_stepping: NTIMES   dt[sec]  NDTFAST  NINFO
               6000       0.3      5       50 
 
 time_stepping_nbq: NDTNBQ    CSOUND_NBQ    VISC2_NBQ
-                   1           10           1.e2
+                   1           200          1.e2
 
 S-coord: THETA_S,   THETA_B,    Hc (m)
            0          0        1.e16 
@@ -22,7 +22,7 @@ restart:          NRST, NRPFRST / filename
                           khinst_rst.nc
 
 history: LDEFHIS, NWRT, NRPFHIS / filename 
-            T      80      0 
+            T      20      0 
                          khinst_his.nc 
 
 primary_history_fields: zeta UBAR VBAR  U  V   wrtT(1:NT)
