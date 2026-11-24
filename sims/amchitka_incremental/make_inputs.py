@@ -107,6 +107,10 @@ with Dataset("croco_grd.nc", "w") as nc:
     add(nc, "pn", r2d, 1.0 / DX, "meter-1")
     add(nc, "x_rho", r2d, np.broadcast_to(x_rho, (M, L)), "meter")
     add(nc, "y_rho", r2d, np.broadcast_to(y_rho[:, None], (M, L)), "meter")
+    # Bottom roughness: sticky where the floor rises more than 5 m, slick elsewhere.
+    # get_grid.F floors z0b at 1e-7 m after reading it.
+    z0b = np.where(DEPTH - h > 5.0, 1.0e-3, 1.0e-50)
+    add(nc, "z0b", r2d, np.broadcast_to(z0b, (M, L)), "meter")
 
 with Dataset("croco_ini.nc", "w") as nc:
     for name, size in (("xi_rho", L), ("eta_rho", M), ("xi_u", L - 1),

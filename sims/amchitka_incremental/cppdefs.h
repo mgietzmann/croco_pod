@@ -1667,6 +1667,7 @@
 # define W_HADV_WENO5
 # define W_VADV_WENO5
 # undef  SALINITY
+# define Z0B_VAR
 # define UV_VIS2
 # define TS_DIF2
 # undef  PASSIVE_TRACER
