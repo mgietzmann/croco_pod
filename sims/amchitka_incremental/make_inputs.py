@@ -37,7 +37,7 @@ NWAVES = 2             # waves across the box
 
 # Open edges (west and east): depth-uniform u, the same on both sides, rising
 # from 0 to EDGE_U over RAMP_S seconds (half cosine) and then held.
-EDGE_U = 0.0           # m/s
+EDGE_U = 0.10           # m/s
 RAMP_S = 600.0         # s
 BRY_DT, BRY_END = 10.0, 4000.0   # s, boundary file spacing and length
 

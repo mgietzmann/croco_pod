@@ -132,7 +132,12 @@ the paper's density profile, no sponge. The default for the depth-average flow i
 - **With a moving edge** (c = 520, NDTFAST 10, OBC_M2SPECIFIED): u ramped from 0 to 0.01 m/s over 600 s ran
   6000 steps. The edges hold 0.0100 m/s, the crest has 0.0110 (= 1100/1000), and the surface tilt while
   accelerating matches du/dt * width / g. u at the crest floor crept from 0.016 to 0.023 m/s from 600 to
-  1800 s; not explained. 0.10 m/s and a fast ramp not tried with OBC_M2SPECIFIED.
+  1800 s; not explained.
+- **At 0.10 m/s** (same setup, EDGE_U = 0.10): 6000 steps, no ringing (mean-surface wobble 3.1e-6 m after
+  700 s, 2.6e-6 m later). Edges 0.100, crest 0.110 m/s, surface tilt 15 mm per side at 300 s. Crest-floor u
+  levels off at about 0.174 m/s. A lee wave starts above the bump, its bands leaning upstream with height
+  (from the picture; wavelength not measured). Density changes by at most 0.014 kg/m3. A fast ramp has not
+  been tried.
 - **Limits.** A pinned depth-average flow does not let surface waves leave. This is what the paper does
   (rigid lid, same flow at both edges). The CROCO guide recommends OBC_M2CHARACT for tides; our case is
   NBQ in a small, deep box. This does not explain the amchitka_20m blow-up at 106 s, which was too fast.
