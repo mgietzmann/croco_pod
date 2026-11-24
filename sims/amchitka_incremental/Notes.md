@@ -17,6 +17,27 @@
   guideline is about 5 * sqrt(g*h) (`initial_nbq.F`), about 520 m/s at 1100 m. sqrt(g*h) is the speed of
   long waves only: in 1100 m of water a 1100 m wave travels at about 41 m/s (deep-water theory).
 
+- **Open boundary conditions in general.** We have hit trouble at the open edges in several ways, so it is worth
+  learning properly what each rule does and which ones suit NBQ with strong stratification. Each quantity
+  has its own rule and its own key (defaults in brackets, from `cppdefs_dev.h`):
+  depth-average flow `OBC_M2SPECIFIED` / `OBC_M2CHARACT` (default) / `OBC_M2ORLANSKI`; flow at each depth
+  `OBC_M3SPECIFIED` / `OBC_M3ORLANSKI` (default); tracers `OBC_TSPECIFIED` / `OBC_TORLANSKI` (default) /
+  `OBC_TUPWIND`; surface height `zetabc.F`; NBQ's own `OBC_NBQORLANSKI`, `OBC_WORLANSKI`, `NBQ_NUDGING`,
+  `NBQCLIMATOLOGY`, `NBQ_FRC_BRY`; plus `SPONGE` and the nudging times in `nudg_cof`. The rules are in
+  `u2dbc.F`, `u3dbc.F`, `t3dbc.F` and `zetabc.F`.
+  Things to understand: what each rule assumes about how waves leave; what a "radiation" (Orlanski) rule
+  does when the gradients at the edge are nearly zero; what the `SPECIFIED` rules reflect back; how the
+  paper's choice (starting density imposed at inflow, outflow condition at outflow, sponges) maps onto
+  these. Seen so far (details in "Open edges" below):
+  - `OBC_M2CHARACT` fed an acoustic ringing of the whole column; `OBC_M2SPECIFIED` stopped it.
+  - `SPONGE` with CROCO's default settings made the still case blow up sooner, not later.
+  - With drag, viscosity and horizontal diffusion on, `OBC_TORLANSKI` produced a ghost-cell density 1.7 kg/m3
+    off at the west edge within 18 s; horizontal diffusion then carried it into the box. The cause inside the
+    rule is not known. Without diffusion the same rule stayed at the starting value. `OBC_TSPECIFIED` fixes
+    it (see "Drag and viscosity").
+  - In the 0.10 m/s hour-long run the flow at each depth drifted at the edges (bottom cell 0.085 to 0.049
+    west, 0.087 to 0.037 east, 600 to 3600 s) although the depth average was pinned.
+
 ## What we've learned about scale
 
 Flow is u = -U tanh((z - z0)/h), U = 1 m/s, seeded with a 1% wave in u. Evidence is from our runs unless
@@ -144,3 +165,24 @@ the paper's density profile, no sponge. The default for the depth-average flow i
 - **Sound speed and fast steps.** The guide wants CSOUND_NBQ >= 5 * sqrt(g*H) (519 m/s) and NBQ_HADV < 1.7.
   At c = 520, dx = 20 m: NDTFAST 7 (NBQ_HADV 1.58) died at slow step 4 on a 2-cell zig-zag next to the edge;
   8 (1.38) and above survived 200 steps. `DIAG_CFL` (in cppdefs.h, not committed) prints these numbers.
+
+## Drag and viscosity
+
+Moving case (0.10 m/s, bump, 1800 s), one thing added at a time. Baseline has no drag and no viscosity: u at
+the crest floor is 0.174 m/s at 1800 s, and w = 0 at the floor (NBQ_FREESLIP off) while u slides.
+
+- **Drag only** (`bottom_drag` Zob = 1e-3 m, Cdb_max 0.1; Cdb_max = 0 would switch it off): crest floor u
+  0.150 m/s, next cell up unchanged (0.173), lee side bottom cell 0.162 to 0.102. With 1e-6 m2/s vertical
+  viscosity the drag cannot reach past the bottom cell.
+- **Drag + viscosity** (paper's exp 11: 0.05 m2/s sideways, 5e-3 vertical; diffusivity 0.01 and 1e-3, i.e.
+  viscosity / 5): needs `UV_VIS2` and `TS_DIF2` (without them CROCO ignores `lateral_visc` and
+  `tracer_diff2`). A boundary layer forms, about 5 m over the crest and 10 m on the lee side (read off a plot).
+- **`OBC_TSPECIFIED` is needed with horizontal diffusion.** With the default `OBC_TORLANSKI` the same setup went
+  wrong: ghost-cell density 1.7 kg/m3 off at 18 s, sigma-theta down to 24.6 (start 26.23-27.41), reversed
+  flow. With density pinned to the boundary file it stays in range and runs cleanly. Not known why the
+  radiation rule fails. The flow and w edges still use radiation rules; they have not been checked the same
+  way. A pinned density cannot let water carry its density out, so it will fight the lee wave if it reaches an
+  edge.
+- **Open choices.** Horizontal mixing is along the model's sloped levels (CROCO default); on a 0.4 slope that
+  leaks some density vertically (about 0.01 * slope^2 = 0.0016 m2/s, as big as the vertical diffusivity).
+  `UV_MIX_GEO` / `TS_MIX_GEO` would avoid it; not tried. `VISC2_NBQ` is a different (bulk) viscosity, left at 100.

@@ -38,7 +38,7 @@ rho0:
       1000.
 
 bottom_drag:     RDRG(m/s),  RDRG2, Zob [m],  Cdb_min, Cdb_max
-                   0.          0.    0.          0.      0.
+                   0.          0.    1.e-3     0.      0.1
 
 nudg_cof:    TauT_in, TauT_out, TauM_in, TauM_out  [days for all]
              1.       180.      1.       180.
@@ -50,11 +50,11 @@ lin_EOS_cff:  R0 [kg/m3], T0 [Celsius], S0 [PSU], TCOEF [1/Celsius], SCOEF [1/PS
               0.          0.            0.        -1.               0.
 
 vertical_mixing: Akv_bak, Akt_bak, Aks_bak [m^2/sec]
-                 1.e-6    1.e-6    1.e-6 1.e-6 1.e-6
+                 5.e-3    1.e-3    1.e-3 1.e-3 1.e-3
 
 lateral_visc:   VISC2    [m^2/sec ]
-                1.e-6 1.e-6
+                0.05   0.
 
 tracer_diff2: TNU2         [m^2/sec]
-              1.e-6     1.e-6 1.e-6 1.e-6
+              0.01     0.01 0.01 0.01
 

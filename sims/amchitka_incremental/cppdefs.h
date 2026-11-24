@@ -1667,6 +1667,8 @@
 # define W_HADV_WENO5
 # define W_VADV_WENO5
 # undef  SALINITY
+# define UV_VIS2
+# define TS_DIF2
 # undef  PASSIVE_TRACER
 # undef  ANA_GRID
 # undef  ANA_INITIAL
@@ -1681,6 +1683,7 @@
 #  define OBC_EAST
 #  define OBC_WEST
 #  define OBC_M2SPECIFIED
+#  define OBC_TSPECIFIED
 #  define FRC_BRY
 #  define Z_FRC_BRY
 #  define M2_FRC_BRY
