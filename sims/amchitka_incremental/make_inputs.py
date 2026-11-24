@@ -18,7 +18,7 @@ from netCDF4 import Dataset
 LLM, MMM, N = 55, 1, 550
 DX = 20.0         # m
 DEPTH = 1100.0    # m, flat bottom
-KH_DEPTH = 256.0  # m, depth of the stock case; sets the profiles below
+KH_DEPTH = 256.0  # m, depth of the stock case; sets the seed height below
 F = 0.0           # Coriolis parameter, 1/s
 
 # Vertical coordinate (must match S-coord in croco.in: theta_s = theta_b = 0)
@@ -34,13 +34,12 @@ NWAVES = 2             # waves across the box
 
 
 def density(z):
-    """Tracer "temp" of KH_INST, as in ana_initial.F (Tcoef = 1 in croco.in).
+    """Sigma-theta carried by the tracer "temp" (lin_EOS_cff = 0 0 0 -1 0 in croco.in).
 
-    Below KH_DEPTH the same formula carries on, so the weak linear part keeps
-    cooling with depth.
+    Exponential fit to Abe & Nakamura (2013) Fig. 2, from
+    sims/amchitka/prepro/strat_exp.json.
     """
-    drho, htemp = 0.075, 10.0
-    return 13.0 + drho * (0.1 * (z - Z0) / KH_DEPTH + np.tanh((z - Z0) / htemp))
+    return 27.489096127855454 - 1.259645060736728 * np.exp(z / 397.4708230530535)
 
 
 def levels(sc, cs):
@@ -106,7 +105,7 @@ with Dataset("croco_ini.nc", "w") as nc:
             ("vbar", ("time",) + vv, 0.0, "meter second-1"),
             ("u", ("time", "s_rho") + uu, np.repeat(u[:, None, :], M, axis=1), "meter second-1"),
             ("v", ("time", "s_rho") + vv, 0.0, "meter second-1"),
-            ("temp", ("time", "s_rho") + r, np.repeat(temp[:, None, :], M, axis=1), "Celsius")):
+            ("temp", ("time", "s_rho") + r, np.repeat(temp[:, None, :], M, axis=1), "kilogram meter-3")):
         var = nc.createVariable(name, "f8", dims)
         var.units = units
         shape_ = tuple(1 if d == "time" else nc.dimensions[d].size for d in dims)
