@@ -15,12 +15,12 @@ import numpy as np
 from netCDF4 import Dataset
 
 # Grid (must match param.h)
-LLM, MMM, N = 55, 1, 550
+LLM, MMM, N = 220, 1, 550
 DX = 20.0         # m
 DEPTH = 1100.0    # m, away from the bump
 BUMP_H = 100.0    # m, height of the Gaussian bump
 BUMP_W = 150.0    # m, its standard deviation
-BUMP_X = 550.0    # m, its centre
+BUMP_X = 2200.0   # m, its centre
 KH_DEPTH = 256.0  # m, depth of the stock case; sets the seed height below
 F = 0.0           # Coriolis parameter, 1/s
 

@@ -156,7 +156,9 @@ the paper's density profile, no sponge. The default for the depth-average flow i
   1800 s; not explained.
 - **At 0.10 m/s** (same setup, EDGE_U = 0.10): 6000 steps, no ringing (mean-surface wobble 3.1e-6 m after
   700 s, 2.6e-6 m later). Edges 0.100, crest 0.110 m/s, surface tilt 15 mm per side at 300 s. Crest-floor u
-  levels off at about 0.174 m/s. A lee wave starts above the bump, its bands leaning upstream with height
+  (bottom cell, just east of the crest) peaks at about 0.175 m/s near 1500 s and does not level off: it is
+  0.174 at 1800 s and, in the hour-long run, 0.148 at 3600 s, while the fastest bottom flow moves down the
+  lee slope. A lee wave starts above the bump, its bands leaning upstream with height
   (from the picture; wavelength not measured). Density changes by at most 0.014 kg/m3. A fast ramp has not
   been tried.
 - **Limits.** A pinned depth-average flow does not let surface waves leave. This is what the paper does
@@ -180,8 +182,9 @@ the crest floor is 0.174 m/s at 1800 s, and w = 0 at the floor (NBQ_FREESLIP off
 - **`OBC_TSPECIFIED` is needed with horizontal diffusion.** With the default `OBC_TORLANSKI` the same setup went
   wrong: ghost-cell density 1.7 kg/m3 off at 18 s, sigma-theta down to 24.6 (start 26.23-27.41), reversed
   flow. With density pinned to the boundary file it stays in range and runs cleanly. Not known why the
-  radiation rule fails. The flow and w edges still use radiation rules; they have not been checked the same
-  way. A pinned density cannot let water carry its density out, so it will fight the lee wave if it reaches an
+  radiation rule fails. u still uses radiation rules at the edges, and so does w in
+  the slow step; w in the fast step is zero-gradient (`wnbq_bc.F` undefines its radiation option). They have
+  not been checked the same way. A pinned density cannot let water carry its density out, so it will fight the lee wave if it reaches an
   edge.
 - **Open choices.** Horizontal mixing is along the model's sloped levels (CROCO default); on a 0.4 slope that
   leaks some density vertically (about 0.01 * slope^2 = 0.0016 m2/s, as big as the vertical diffusivity).
