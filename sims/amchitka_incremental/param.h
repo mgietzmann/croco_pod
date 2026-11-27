@@ -41,7 +41,7 @@
 #  ifdef KH_INST3D
       parameter (LLm0=256,  MMm0=32,  N=256)   !   1 m resolution
 #  else
-      parameter (LLm0=220,  MMm0=1,   N=550)   !   dx 20 m, dz 2 m, 1100 m deep
+      parameter (LLm0=960,  MMm0=1,   N=550)   !   dx 20 m, dz 2 m, 1100 m deep
 #  endif
 # else
       parameter (LLm0=1,    MMm0=256, N=256)

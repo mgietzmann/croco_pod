@@ -15,12 +15,11 @@ import numpy as np
 from netCDF4 import Dataset
 
 # Grid (must match param.h)
-LLM, MMM, N = 220, 1, 550
+LLM, MMM, N = 960, 1, 550
 DX = 20.0         # m
-DEPTH = 1100.0    # m, away from the bump
-BUMP_H = 100.0    # m, height of the Gaussian bump
-BUMP_W = 150.0    # m, its standard deviation
-BUMP_X = 2200.0   # m, its centre
+DEPTH = 1100.0    # m, away from the sill
+RIDGE_X = 8320.0  # m, where the higher ridge top (x = 0 in topo_fig2.csv) sits in the box
+SMOOTH = 50.0     # m, running-mean window on the digitized sill, removes its 1-6 m steps
 KH_DEPTH = 256.0  # m, depth of the stock case; sets the seed height below
 F = 0.0           # Coriolis parameter, 1/s
 
@@ -35,10 +34,10 @@ HUP = 0.15 * KH_DEPTH  # vertical scale of the seed, m
 SEED = 0.01            # amplitude, fraction of DU
 NWAVES = 2             # waves across the box
 
-# Open edges (west and east): depth-uniform u, the same on both sides, rising
-# from 0 to EDGE_U over RAMP_S seconds (half cosine) and then held.
-EDGE_U = 0.10           # m/s
-RAMP_S = 600.0         # s
+# Open edges (west and east): depth-uniform u, the same on both sides, K1 tide
+# u = EDGE_U sin(K1_SIGMA t). The peak gives 0.55 m/s over the 274.27 m ridge top.
+EDGE_U = 0.55 * 274.27 / 1100.0   # m/s
+K1_SIGMA = 7.292e-5               # 1/s
 BRY_DT, BRY_END = 10.0, 4000.0   # s, boundary file spacing and length
 
 
@@ -65,9 +64,12 @@ x_u = np.arange(L - 1) * DX                 # u points i = 1 .. LLM+1
 
 sc_r = (np.arange(1, N + 1) - N - 0.5) / N
 sc_w = (np.arange(0, N + 1) - N) / N
-# Bump, periodic in x (nearest image)
-dist = (x_rho - BUMP_X + 0.5 * xl) % xl - 0.5 * xl
-h = DEPTH - BUMP_H * np.exp(-0.5 * (dist / BUMP_W)**2)
+# Sill: Abe & Nakamura (2013) Fig. 2, digitized by sims/amchitka/prepro/digitize_fig2.py
+topo = np.genfromtxt("topo_fig2.csv", delimiter=",", names=True)
+xt, zt = topo["x_km"] * 1e3, topo["z_m"]
+n = int(round(SMOOTH / np.median(np.diff(xt)))) | 1
+zt = np.convolve(np.pad(zt, n // 2, mode="edge"), np.ones(n) / n, mode="valid")
+h = np.minimum(-np.interp(x_rho - RIDGE_X, xt, zt, left=-DEPTH, right=-DEPTH), DEPTH)
 z_r = levels(sc_r, -sc_r**2, h)
 h_u = 0.5 * (h[1:] + h[:-1])
 z_u = levels(sc_r, -sc_r**2, h_u)
@@ -135,7 +137,7 @@ with Dataset("croco_ini.nc", "w") as nc:
 
 with Dataset("croco_bry.nc", "w") as nc:
     tb = np.arange(0.0, BRY_END + BRY_DT, BRY_DT)
-    ub = EDGE_U * 0.5 * (1.0 - np.cos(np.pi * np.clip(tb / RAMP_S, 0.0, 1.0)))
+    ub = EDGE_U * np.sin(K1_SIGMA * tb)
     nt = tb.size
     for name, size in (("xi_rho", L), ("xi_u", L - 1), ("eta_rho", M),
                        ("eta_v", M - 1), ("s_rho", N), ("bry_time", None)):
