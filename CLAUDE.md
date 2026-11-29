@@ -1,6 +1,7 @@
 # croco_pod
 
-A VS Code Dev Container for running the CROCO ocean model on Apple Silicon (native arm64).
+A VS Code Dev Container for running the CROCO ocean model. It builds natively on arm64 (Apple
+Silicon, where it started) and x86_64 (the Ubuntu sim PC it runs on now).
 This repo holds the container definition plus the user's CROCO configurations; the
 CROCO source itself lives in the image.
 
@@ -93,8 +94,10 @@ in the BASIN block, `cp TEST_CASES/croco.in.Basin croco.in`, set NTIMES small, c
 ## Gotchas (already handled — don't "fix" these back)
 
 - **`-mcmodel=medium`**: CROCO's `jobcomp` passes it by default; gfortran on arm64 rejects it.
-  `croco-new-config` strips it from each new config's `jobcomp`. Configs created another way
-  need `--fflags "-O2 -fdefault-real-8 -fdefault-double-8 -std=legacy"`.
+  On arm64, `croco-new-config` strips it from each new config's `jobcomp`; on x86_64 it is kept.
+  Configs created another way on arm64 need `--fflags "-O2 -fdefault-real-8 -fdefault-double-8 -std=legacy"`.
+  The `sims/` folders came from the Mac with it already stripped: fine on x86_64 while static
+  arrays stay under 2 GB per rank; larger grids need it back.
 - **`create_config.bash` quirks** (worked around in the helper): it only splits `-o` on the first
   comma (pass options space-separated); it finds pytools at `$PWD/../croco_pytools` (run it
   from `$CROCO_DIR`); without `-f` it prompts interactively.

@@ -1,2 +1,2 @@
 # croco_pod
-Container for Croco on Apple Silicon
+Container for Croco (arm64 / Apple Silicon and x86_64)
