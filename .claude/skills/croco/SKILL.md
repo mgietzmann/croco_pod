@@ -28,6 +28,12 @@ Use `croco-seed DEST --croco-in SUFFIX`, not `create_config.bash`. `jobcomp` cop
 into `Compile/` and then overlays local `*.F`/`*.h`, so a config needs only `cppdefs.h`, `param.h`, `jobcomp`,
 `croco.in`. Keep any other local copy out: it silently overrides the source.
 
+## Before a run
+
+Agree with the user on what gets measured (which numbers, where, at what times) and which figures or movie,
+and write that in the folder's NOTES.md. Run only once that is agreed. Afterwards, report each agreed item
+first; anything else found comes after, labelled as extra.
+
 ## How this skill grows
 
 Entries are added only with the user's approval of the exact wording. Each must be reusable beyond one case,
