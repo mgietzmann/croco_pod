@@ -50,7 +50,6 @@ Limits, so the voice never costs correctness:
 | `Dockerfile` | Image: Ubuntu 24.04 + apt toolchain + uv + CROCO + croco_pytools |
 | `pyproject.toml`, `uv.lock`, `.python-version` | The Python env (pytools deps + dev tools), installed by uv into `/opt/venv` |
 | `.devcontainer/devcontainer.json` | VS Code config (extensions, env vars, mounts) |
-| `bin/croco-new-config` | Helper that creates a configuration under `CONFIGS/` (on PATH in the container) |
 | `alligator/` | Workspace Python library of reusable checks/tools; installed editable into `/opt/venv` by `uv sync` (postCreateCommand), CLI commands `croco-<tool>` from `alligator/cli/` |
 | `alligator/design/` | Specs for alligator; a module is written only after its spec is reviewed by the user |
 | `tutorials/` | One folder per CROCO tutorial, each with its own `NOTES.md` |
@@ -87,30 +86,27 @@ Two sources, no overlap:
 ## Workflow
 
 ```sh
-croco-new-config MyConfig                  # default options: oce-dev,pytools,test_cases
+croco-seed $CROCO_CONFIGS/MyConfig --croco-in Basin   # suffix of a TEST_CASES/croco.in.*; omit for OCEAN/croco.in
 cd $CROCO_CONFIGS/MyConfig
 # edit cppdefs.h (pick the case, `# define MPI`), param.h (NP_XI/NP_ETA, grid), croco.in
 ./jobcomp --jobs 8
 mpirun -np 4 ./croco croco.in              # NP_XI*NP_ETA must equal -np
 ```
 
-Pre/post-processing: `croco_pytools` scripts in the config's `croco_pytools/prepro`
-(or `$PYTOOLS_DIR/prepro`), run with the default `python`.
+Pre/post-processing: `croco_pytools` scripts in `$PYTOOLS_DIR/prepro`, run with the default `python`.
+Other inputs a case needs (e.g. `croco_stations.in`, `TEST_CASES/` files) are copied by hand.
 
-Smoke test for the toolchain: create a config, `#undef REGIONAL` / `#define BASIN`, enable MPI
-in the BASIN block, `cp TEST_CASES/croco.in.Basin croco.in`, set NTIMES small, compile, run on
-4 ranks → expect `MAIN: DONE` and `basin_his.nc`.
+Smoke test for the toolchain: `croco-seed <dir> --croco-in Basin`, `#undef REGIONAL` / `#define BASIN`,
+enable MPI in the BASIN block, set NTIMES 100, compile, run on 4 ranks → expect `MAIN: DONE`,
+`basin_his.nc`, and step-100 KE `1.280840106E-05`. `pytest alligator/tests --runslow` covers the serial case.
 
 ## Gotchas (already handled — don't "fix" these back)
 
 - **`-mcmodel=medium`**: CROCO's `jobcomp` passes it by default; gfortran on arm64 rejects it.
-  On arm64, `croco-new-config` strips it from each new config's `jobcomp`; on x86_64 it is kept.
-  Configs created another way on arm64 need `--fflags "-O2 -fdefault-real-8 -fdefault-double-8 -std=legacy"`.
+  `croco-seed` copies `jobcomp` unchanged, so on arm64 compile with
+  `./jobcomp --fflags "-O2 -fdefault-real-8 -fdefault-double-8 -std=legacy"`; on x86_64 it is kept.
   The `sims/` folders came from the Mac with it already stripped: fine on x86_64 while static
   arrays stay under 2 GB per rank; larger grids need it back.
-- **`create_config.bash` quirks** (worked around in the helper): it only splits `-o` on the first
-  comma (pass options space-separated); it finds pytools at `$PWD/../croco_pytools` (run it
-  from `$CROCO_DIR`); without `-f` it prompts interactively.
 - **MPI oversubscription**: OpenMPI 4 (apt) uses `OMPI_MCA_rmaps_base_oversubscribe=1` (set in
   devcontainer.json). The OpenMPI 5 form `PRTE_MCA_rmaps_default_mapping_policy` is ignored by it.
 - **pytools' f2py helpers (`toolsf`)**: their Makefile uses f2py's distutils flags, which don't exist on

@@ -18,10 +18,9 @@
   ],
 
   // Configurations live in the workspace (persisted on the host); the CROCO
-  // source stays in the image at $CROCO_DIR. bin/ holds croco-new-config.
+  // source stays in the image at $CROCO_DIR.
   "remoteEnv": {
-    "CROCO_CONFIGS": "${containerWorkspaceFolder}/CONFIGS",
-    "PATH": "${containerWorkspaceFolder}/bin:${containerEnv:PATH}"
+    "CROCO_CONFIGS": "${containerWorkspaceFolder}/CONFIGS"
   },
 
   // Install alligator (editable) and its CLI commands (croco-seed, ...) into

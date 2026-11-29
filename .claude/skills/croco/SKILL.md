@@ -12,14 +12,21 @@ getting data, building inputs (grid, initial, boundary, forcing), checking runs,
 
 - Use croco_pytools (`$PYTOOLS_DIR`) where it covers the job; alligator fills the gaps around it and does not
   re-implement it.
-- Before writing a script, look in `alligator/` and `bin/croco-*` for one that already does it.
-- `import alligator` works from anywhere in the container (`PYTHONPATH` in devcontainer.json); CLI wrappers are
-  `bin/croco-<tool>`, on PATH.
+- Before writing a script, look in `alligator/` and its `croco-*` commands (`[project.scripts]` in `pyproject.toml`)
+  for one that already does it.
+- alligator is installed editable into `/opt/venv`, so `import alligator` works anywhere in the container; CLI
+  commands are `croco-<tool>`, on PATH.
 - A one-off script stays in its run folder. When the same job is needed a second time, propose it for alligator
   ("Tool candidate: ...") instead of copying it.
 - New or changed alligator code starts as a spec in `alligator/design/` (process in `alligator/design/README.md`).
   Code is written only after the user approves the spec.
 - Scripts already in `sims/` and `building_intuition/` stay where they are: they reproduce past runs.
+
+## Seeding a config
+
+Use `croco-seed DEST --croco-in SUFFIX`, not `create_config.bash`. `jobcomp` copies all source from `$CROCO_SRC`
+into `Compile/` and then overlays local `*.F`/`*.h`, so a config needs only `cppdefs.h`, `param.h`, `jobcomp`,
+`croco.in`. Keep any other local copy out: it silently overrides the source.
 
 ## How this skill grows
 
