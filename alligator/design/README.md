@@ -1,6 +1,6 @@
 # alligator design
 
-Every alligator module, and its `bin/croco-<tool>` wrapper, starts as a design doc in this folder.
+Every alligator module, and its `croco-<tool>` command, starts as a design doc in this folder.
 
 | Standard | Covers |
 |---|---|

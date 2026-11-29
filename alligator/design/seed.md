@@ -1,6 +1,6 @@
 # seed
 
-**Status:** drafted
+**Status:** implemented
 
 ## Table of Contents
 
@@ -70,12 +70,13 @@ alligator.seed.seed_config(dest, croco_in=None) -> dict[pathlib.Path, pathlib.Pa
 | `dest` | folder to create; must not exist |
 | `croco_in` | suffix of `$CROCO_DIR/TEST_CASES/croco.in.<suffix>`; `None` = `$CROCO_DIR/OCEAN/croco.in` |
 
-Returns `{copied file: its source}`. CLI wrapper: `croco-seed DEST [--croco-in SUFFIX]`, which prints that
-mapping.
+Returns `{copied file: its source}`. CLI: `croco-seed DEST [--croco-in SUFFIX]` (`alligator/cli/seed.py`),
+which prints that mapping.
 
 ### Behaviour
 
-1. Fail if `dest` exists, or the requested `croco.in` file does not.
+1. Fail if `dest` exists, its parent folder does not, `$CROCO_DIR` is unset, or a source file (including
+   the requested `croco.in`) is missing.
 2. Copy unchanged:
 
    | From | To |

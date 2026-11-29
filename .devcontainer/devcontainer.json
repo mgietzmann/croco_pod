@@ -18,14 +18,15 @@
   ],
 
   // Configurations live in the workspace (persisted on the host); the CROCO
-  // source stays in the image at $CROCO_DIR. bin/ holds croco-new-config and
-  // the CLI wrappers of alligator/ (the workspace Python library, importable
-  // anywhere via PYTHONPATH).
+  // source stays in the image at $CROCO_DIR. bin/ holds croco-new-config.
   "remoteEnv": {
     "CROCO_CONFIGS": "${containerWorkspaceFolder}/CONFIGS",
-    "PATH": "${containerWorkspaceFolder}/bin:${containerEnv:PATH}",
-    "PYTHONPATH": "${containerWorkspaceFolder}"
+    "PATH": "${containerWorkspaceFolder}/bin:${containerEnv:PATH}"
   },
+
+  // Install alligator (editable) and its CLI commands (croco-seed, ...) into
+  // /opt/venv; the workspace is not available while the image builds.
+  "postCreateCommand": "uv sync --locked",
 
   "containerEnv": {
     // Let mpirun place more ranks than cores (OpenMPI 4 syntax, from apt).

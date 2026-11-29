@@ -13,7 +13,7 @@
     - [Layout](#layout)
     - [Rules](#rules)
     - [Checks before commit](#checks-before-commit)
-    - [CLI wrapper template](#cli-wrapper-template)
+    - [CLI template](#cli-template)
 
 ## Purpose
 
@@ -22,7 +22,7 @@ trusted and changed without reading the rest of the library.
 
 ## Scope
 
-Covers how alligator modules and their `bin/croco-<tool>` wrappers are written.
+Covers how alligator modules and their `croco-<tool>` commands are written.
 
 Does **not** cover design docs (see [Design-docs.md](Design-docs.md)), tests (see [Tests.md](Tests.md)),
 or the toolchain and environment (see [CLAUDE.md](../../../CLAUDE.md#the-one-toolchain-rule)).
@@ -30,10 +30,11 @@ or the toolchain and environment (see [CLAUDE.md](../../../CLAUDE.md#the-one-too
 ## Decisions
 
 - **One module per design doc.** `alligator/<module>.py` ↔ `design/<module>.md`; the doc is the reference.
-- **Library returns, CLI talks.** Functions return values or raise; only the wrapper prints and sets the
+- **Library returns, CLI talks.** Functions return values or raise; only the CLI prints and sets the
   exit code. Keeps functions usable from scripts and notebooks.
-- **Wrappers in Python, not bash.** One language for the library and its CLI; argument parsing and errors
-  handled the same way everywhere.
+- **CLI inside the package, as console scripts.** `alligator/cli/<module>.py` holds `main()`;
+  `[project.scripts]` in `pyproject.toml` maps `croco-<tool>` to it and uv puts it on PATH. Chose this over
+  scripts in `bin/` because the CLI is then linted, tested and installed with the library.
 - **Standard library + what is already in `pyproject.toml`.** A new dependency is added with `uv add`
   (recorded in `uv.lock`), never an ad-hoc `pip install`.
 - **Use croco_pytools where it covers the job.** alligator fills gaps; it does not re-implement pytools.
@@ -55,11 +56,19 @@ or the toolchain and environment (see [CLAUDE.md](../../../CLAUDE.md#the-one-too
 alligator/
 ├── __init__.py
 ├── <module>.py          # one per design doc
+├── cli/
+│   └── <module>.py      # main() for croco-<tool>
 └── tests/
     └── test_<module>.py # see Tests.md
-bin/
-└── croco-<tool>         # thin wrapper, executable, on PATH
 ```
+
+```toml
+# pyproject.toml
+[project.scripts]
+croco-<tool> = "alligator.cli.<module>:main"
+```
+
+After adding a command: `uv sync` (puts it in `/opt/venv/bin`).
 
 ### Rules
 
@@ -67,7 +76,7 @@ bin/
 |---|---|
 | `ruff check` and `ruff format --check` pass | no `# noqa` without a comment saying why |
 | `complexipy` reports no function above 15 | split a long loop body into a `_helper` |
-| Type hints on public functions | `def seed_config(dest: str \| Path, croco_in: str \| None = None) -> Path:` |
+| Type hints on public functions | `def seed_config(dest: str \| Path, croco_in: str \| None = None) -> dict[Path, Path]:` |
 | Docstring on every public function: what, args, returns, raises | one short paragraph, no essays |
 | Names follow the design doc, and CROCO's own names for model fields | `zeta`, `ubar`, `temp`, not `ssh`, `u_mean`, `T` |
 | SI units; units stated in docstrings where a value has them | `"""... dt: time step [s]"""` |
@@ -80,16 +89,16 @@ bin/
 ### Checks before commit
 
 ```sh
-ruff format --check alligator bin
-ruff check alligator bin
-complexipy alligator bin          # limit 15, set in pyproject.toml
+ruff format --check               # scope (alligator/) set in pyproject.toml
+ruff check
+complexipy alligator              # limit 15, set in pyproject.toml
 pytest alligator/tests            # see Tests.md
 ```
 
-### CLI wrapper template
+### CLI template
 
 ```python
-#!/usr/bin/env python
+# alligator/cli/<module>.py
 """croco-<tool>: <one line>. See alligator/design/<module>.md."""
 import argparse
 import sys
@@ -103,13 +112,9 @@ def main() -> int:
     args = p.parse_args()
     try:
         result = <function>(...)
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError) as e:  # the exceptions the design doc lists
         print(f"error: {e}", file=sys.stderr)
         return 1
     # print the result
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
 ```

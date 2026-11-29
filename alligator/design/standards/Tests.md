@@ -20,7 +20,7 @@ Show that each alligator module does what its design doc says, fast enough to ru
 
 ## Scope
 
-Covers automated tests for alligator modules and their CLI wrappers.
+Covers automated tests for alligator modules and their CLI commands.
 
 Does **not** cover how the code is written (see [Code.md](Code.md)), or checking a model run's physics,
 which is done per run and recorded with that run.
@@ -58,7 +58,7 @@ pytest alligator/tests --runslow      # also compile/run CROCO
 |---|---|
 | each Behaviour step | the step's effect, checked directly (file exists, bytes equal, value matches) |
 | each failure case | the right exception, and nothing left behind |
-| the CLI wrapper | exit code 0 on success, non-zero with a message on stderr on failure |
+| the CLI command (the installed `croco-<tool>`) | exit code 0 on success, non-zero with a message on stderr on failure |
 | end to end (when the module feeds CROCO) | `slow`: compile and run a small test case, expect `MAIN: DONE` |
 
 ### Rules

@@ -62,7 +62,8 @@ USER ${USERNAME}
 
 # --- Python environment ------------------------------------------------------
 # UV_PROJECT_ENVIRONMENT makes `uv sync` / `uv add` in the workspace manage
-# /opt/venv too; uv-managed Python only, never a system one.
+# /opt/venv too; uv-managed Python only, never a system one. alligator itself
+# is installed (editable) by postCreateCommand, once the workspace is mounted.
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_PYTHON_INSTALL_DIR=/opt/uv-python \
     UV_PYTHON_PREFERENCE=only-managed \
@@ -71,7 +72,7 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH=/opt/venv/bin:${PATH}
 COPY --chown=${USERNAME}:${USERNAME} pyproject.toml uv.lock .python-version /tmp/uvproj/
 RUN cd /tmp/uvproj \
-    && uv sync --frozen \
+    && uv sync --frozen --no-install-project \
     && uv cache clean \
     && rm -rf /tmp/uvproj
 
