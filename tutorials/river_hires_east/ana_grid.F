@@ -631,7 +631,7 @@ CR     &                                 'x0=',x0, 'y0=',y0, mynode
 
 # elif defined RIVER
       do i=IstrR,IendR
-! tutorials/river_hires: depth as a function of x in the stock 40 km box
+! tutorials/river_hires_east: depth as a function of x in the stock 40 km box
 ! (cff = x/40 km); this box covers x = 5..40 km of it at dx = 0.5 km.
 #  ifdef MPI
         cff=(5.+0.5*(float(i +ii*Lm)-0.5))/40.
@@ -1201,7 +1201,7 @@ CR     &                                 'x0=',x0, 'y0=',y0, mynode
 #   endif
           if (IstrR.le.i0 .and. i0.le.IendR .and.
      &        JstrR.le.j0 .and. j0.le.JendR) then
-! tutorials/river_hires: every source gets a straight channel along xi
+! tutorials/river_hires_east: every source gets a straight channel along xi
 ! from its u-face (i0 = Isrc) to the coast (last land column i = 6).
             do i=i0,6
               rmask(i,j0)=1.

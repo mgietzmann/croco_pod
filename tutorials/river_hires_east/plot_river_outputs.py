@@ -1,4 +1,4 @@
-"""Agreed outputs, river_hires_east (copy of ../river/plot_river_outputs.py with this grid's indices).
+"""Agreed outputs, river_hires_east.
 
 1-3: movies of surface salinity, temperature and density (anomaly, rho - 1000).
 4:   along-shore y-z sections of S, T, rho at fixed x (i = 9, first water column

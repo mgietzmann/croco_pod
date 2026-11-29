@@ -1,35 +1,31 @@
-# RIVER hires, east buffer back
+# RIVER, short channels at 500 m
 
-Same as `tutorials/river_hires` with one change: the box runs to the stock east wall, x = 5..40 km of the
-stock box (`param.h` RIVER `LLm0=70`, was 60; Length_XI = 35 km). Depth formula unchanged (cff = x/40), so
-the east end is the stock 150 m flat. Purpose: check whether cutting the east 5 km caused the river_hires
-blow-up (step 104, i=10, j=120).
+Stock RIVER test case (CROCO v2.1.3) changed to double resolution with short straight channels.
 
-## Agreed outputs (2026-11-29)
+## Setup
 
-Does it blow up, and where/when. If it runs: the river_hires outputs (surface S, T, rho movies; sections).
+- `param.h`: RIVER `LLm0=70, MMm0=160, N=20` (dx = dy = 500 m); `Msrc=4`.
+- Box: x = 5..40 km of the stock 40 km box (model x + 5 km = stock x), y = 0..80 km.
+- `ana_grid.F` (local copy): depth from real x (`cff = (5 + 0.5 (i - 0.5)) / 40`, the stock profile); land
+  for i <= 6 (stock x < 8 km, as stock); a straight channel from each source (i = Isrc..6).
+- `croco.in`: dt 135 s, NDTFAST 60, NTIMES 3200 (5 days), history every 160 steps (6 h), NRST 3200.
+  4 sources of 100 m3/s on u-faces at i = 3 (stock x = 6 km), rows j = 79, 80 and 119, 120: two 2 km long,
+  1 km (2-cell) wide channels at stock y = 39-40 and 59-60 km. T = 5 C, S = 0. 1 km of land behind each
+  channel head.
+- cppdefs.h: `#define RIVER`, `#undef REGIONAL`; everything else stock.
 
-## Results
+## Why dt 135 s
 
-Blew up the same way: `STEP2D: ABNORMAL JOB END / BLOW UP`, VMAX 3105.68 m/s at IMAX JMAX = 10 120,
-IINT IEXT = 106 1 (river_hires: same cell, step 105). The east buffer is not the cause. Compile OK, 10 s
-wall, process exit 0 (CROCO stops itself).
+At dt 270 s (half the stock 540 s) the run blew up on day 0.33 at the north channel mouth
+(`STEP2D: BLOW UP`, i = 10, j = 120). The barotropic Courant number was 0.48 and u dt/dx ~0.3 (as at 1 km),
+but the vertical Courant number w dt/Hz near the mouth reached 1.82. Cutting the east 5 km was not the
+cause (same blow-up with the east wall restored). See the croco skill, "Lessons learned".
 
-### Run 2: dt halved (2026-11-29)
+## Results (2026-11-29)
 
-`croco.in`: dt 135 s, NTIMES 3200, history every 160 steps (6 h), NRST 3200 (the blown-up output was
-overwritten). Reason: max w dt/Hz near the north mouth was 1.82 at step 96 of the dt 270 run (river_short:
-0.75); u dt/dx was the same in both (~0.3).
-`MAIN: DONE`, 299 s wall, no blow-up.
+`MAIN: DONE`, 299 s wall, no blow-up; max w dt/Hz 0.80 in the 6-hourly history.
+Outputs (`python plot_river_outputs.py`): `surface_{salt,temp,rho}.mp4`, `sections_yz.mp4`,
+`sections_yz_day5.png` (along-shore y-z sections, top 8 m, at i = 7 / i = 17 = stock x 8.25 / 13.25 km).
 
-Outputs: `surface_{salt,temp,rho}.mp4`, `sections_yz.mp4`, `sections_yz_day5.png` (`plot_river_outputs.py`,
-sections at i=7 / i=17 = stock x 8.25 / 13.25 km); day-5 vs river_short: `compare_short_surface_day5.png`,
-`compare_short_sections_day5.png` (`compare_short_day5.py`).
-
-| day 5 | short (1 km) | hires (500 m) |
-|---|---|---|
-| surface min S | 27.39 | 27.52 |
-| surface min T [C] | 8.80 | 8.82 |
-| surface min rho-1000 | 21.20 | 21.29 |
-| S max over run | 38.341 | 38.608 |
-| cells S > 36.01 | 648 | 2858 |
+Day 5, open ocean: lowest surface S 27.52, T 8.82 C, rho - 1000 21.29. S max over the run 38.608
+(initial 36); 2858 cells with S > 36.01 at day 5.
