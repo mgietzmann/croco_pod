@@ -22,10 +22,13 @@
   ],
 
   // Configurations live in the workspace (persisted on the host); the CROCO
-  // source stays in the image at $CROCO_DIR. bin/ holds croco-new-config.
+  // source stays in the image at $CROCO_DIR. bin/ holds croco-new-config and
+  // the CLI wrappers of alligator/ (the workspace Python library, importable
+  // anywhere via PYTHONPATH).
   "remoteEnv": {
     "CROCO_CONFIGS": "${containerWorkspaceFolder}/CONFIGS",
-    "PATH": "${containerWorkspaceFolder}/bin:${containerEnv:PATH}"
+    "PATH": "${containerWorkspaceFolder}/bin:${containerEnv:PATH}",
+    "PYTHONPATH": "${containerWorkspaceFolder}"
   },
 
   "containerEnv": {

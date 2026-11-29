@@ -51,6 +51,9 @@ Limits, so the voice never costs correctness:
 | `toolchain.yml` | Extra conda packages + version pins, solved together with the pytools' `env.yml` |
 | `.devcontainer/devcontainer.json` | VS Code config (extensions, env vars, mounts) |
 | `bin/croco-new-config` | Helper that creates a configuration under `CONFIGS/` (on PATH in the container) |
+| `alligator/` | Workspace Python library of reusable checks/tools (importable via `PYTHONPATH`; CLI wrappers in `bin/`) |
+| `alligator/design/` | Specs for alligator; a module is written only after its spec is reviewed by the user |
+| `tutorials/` | One folder per CROCO tutorial, each with its own `NOTES.md` |
 | `CONFIGS/<name>/` | User configurations — this is where model work happens |
 
 Inside the container:
