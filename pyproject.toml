@@ -1,0 +1,71 @@
+# Python environment for croco_pod, managed by uv (lock: uv.lock).
+# Installed into /opt/venv in the image (UV_PROJECT_ENVIRONMENT); `uv add <pkg>`
+# inside the container installs immediately and records it here and in uv.lock.
+#
+# Runtime deps mirror croco_pytools' env.yml (v2.0.6), minus what is not on PyPI
+# or not usable here: gdal (unused by pytools), wxpython (croco_pyvisu GUI, no
+# display), nodejs (JupyterLab extensions). Compilers, NetCDF and MPI come from apt.
+[project]
+name = "croco-pod"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    # croco_pytools (prepro, xcroco, croco_pyvisu)
+    "cartopy",
+    "cdsapi",
+    "cf-xarray",
+    "cftime",
+    "copernicusmarine",
+    "dask",
+    "geopandas",
+    "h5netcdf",
+    "h5py",
+    "intake",
+    "intake-xarray",
+    "ipykernel",
+    "ipympl",
+    "ipython",
+    "ipywidgets",
+    "jupyter",
+    "jupyterlab",
+    "matplotlib",
+    "netcdf4",
+    "numba",
+    "numpy",
+    "pandas",
+    "pyamg",
+    "pydap",
+    "pyinterp>=2026.2.0",
+    "pyproj",
+    "python-dateutil",
+    "regionmask",
+    "scipy",
+    "shapely",
+    "xarray",
+    "xgcm",
+    "xrft",
+    "zarr",
+    # building croco_pytools' f2py helpers (meson backend, Python >= 3.12)
+    "meson",
+    "ninja",
+    # editor
+    "fortls",
+]
+
+[dependency-groups]
+dev = [
+    "complexipy",
+    "pytest",
+    "ruff",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py312"
+include = ["alligator/**/*.py", "bin/croco-*"]
+extend-exclude = ["bin/croco-new-config"]
+
+[tool.complexipy]
+max-complexity-allowed = 15

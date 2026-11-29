@@ -12,10 +12,6 @@
   // Run as the non-root user created in the Dockerfile (needed for mpirun).
   "remoteUser": "croco",
 
-  // Probe the environment from an interactive shell, so VS Code (extensions,
-  // tasks, debuggers) inherits the activated croco_pyenv from ~/.bashrc.
-  "userEnvProbe": "interactiveShell",
-
   // Keep the Claude Code login/settings across container rebuilds.
   "mounts": [
     "source=croco-claude-config,target=/home/croco/.claude,type=volume"
@@ -32,10 +28,8 @@
   },
 
   "containerEnv": {
-    // Docker Desktop exposes few cores; let mpirun place more ranks than cores.
-    // (OpenMPI 5 / PRRTE syntax; the old OMPI_MCA_rmaps_base_oversubscribe
-    // is ignored by OpenMPI 5.)
-    "PRTE_MCA_rmaps_default_mapping_policy": ":oversubscribe"
+    // Let mpirun place more ranks than cores (OpenMPI 4 syntax, from apt).
+    "OMPI_MCA_rmaps_base_oversubscribe": "1"
   },
 
   "customizations": {
@@ -46,15 +40,14 @@
         "anthropic.claude-code"
       ],
       "settings": {
-        // Everything comes from the single croco_pyenv toolchain.
-        "fortran.fortls.path": "/opt/conda/envs/croco_pyenv/bin/fortls",
-        "fortran.linter.compilerPath": "/opt/conda/envs/croco_pyenv/bin/gfortran",
+        // Compilers from apt, Python from the uv env /opt/venv (see Dockerfile).
+        "fortran.fortls.path": "/opt/venv/bin/fortls",
+        "fortran.linter.compilerPath": "/usr/bin/gfortran",
 
-        "python.defaultInterpreterPath": "/opt/conda/envs/croco_pyenv/bin/python",
+        "python.defaultInterpreterPath": "/opt/venv/bin/python",
         "python.analysis.extraPaths": ["/opt/croco_pytools/prepro"],
 
-        // Terminals already activate croco_pyenv via ~/.bashrc; don't let the
-        // Python extension activate it a second time.
+        // /opt/venv/bin is already first on PATH; no activation needed.
         "python.terminal.activateEnvironment": false
       }
     }
