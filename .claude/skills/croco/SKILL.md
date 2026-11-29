@@ -45,7 +45,7 @@ first; anything else found comes after, labelled as extra.
 
 Each entry: what we ran, what went wrong, why, how we ended up running it.
 
-### Halving dx needs more than halving dt near a river mouth (2026-11-29, tutorials/river_hires*)
+### Halving dx needs more than halving dt near a river mouth
 
 - Ran: RIVER with 2-cell (1 km) channels at dx = dy = 500 m (was 1 km), dt 270 s (was 540), NDTFAST 60.
 - Went wrong: blew up on day 0.33 (step ~105) at the channel mouth, `STEP2D: ... BLOW UP`, VMAX > 100 m/s.
@@ -58,7 +58,7 @@ Each entry: what we ran, what went wrong, why, how we ended up running it.
 - Ran it with: dt 135 s (NTIMES and NWRT doubled); 5 days, `MAIN: DONE`, max w dt/Hz 0.80 in the
   6-hourly history.
 
-### Put river sources at the head of a channel, not on the bare coast (2026-11-29, tutorials/river*)
+### Put river sources at the head of a channel, not on the bare coast
 
 - Ran: RIVER with PSOURCE in long channels (stock), in 2-cell channels, and directly on the coast.
 - Went wrong: on the bare coast the plume came out weaker and thicker.
