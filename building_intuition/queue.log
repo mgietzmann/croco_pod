@@ -1,0 +1,38 @@
+2026-11-25 15:00:44 START q01_single_k/sim_b_no_current
+2026-11-25 15:08:41 DONE q01_single_k/sim_b_no_current real=6m57.765s
+2026-11-25 15:08:41 START q02_vary_n/sim_a_n014
+2026-11-25 15:15:45 DONE q02_vary_n/sim_a_n014 real=6m15.047s
+2026-11-25 15:15:45 START q02_vary_n/sim_b_n0112
+2026-11-25 15:22:50 DONE q02_vary_n/sim_b_n0112 real=6m17.900s
+2026-11-25 15:22:50 START q02_vary_n/sim_c_n008
+2026-11-25 15:29:46 DONE q02_vary_n/sim_c_n008 real=6m8.731s
+2026-11-25 15:29:46 START q02_vary_n/sim_d_n004
+2026-11-25 15:36:43 DONE q02_vary_n/sim_d_n004 real=6m8.919s
+2026-11-25 15:36:43 START q03_vary_height/sim_a_h1p25
+2026-11-25 15:43:37 DONE q03_vary_height/sim_a_h1p25 real=6m7.312s
+2026-11-25 15:43:37 START q03_vary_height/sim_b_h5
+2026-11-25 15:50:41 DONE q03_vary_height/sim_b_h5 real=6m15.581s
+2026-11-25 15:50:41 START q03_vary_height/sim_c_h10
+2026-11-25 15:57:40 DONE q03_vary_height/sim_c_h10 real=6m11.398s
+2026-11-25 15:57:40 START q03_vary_height/sim_d_h20
+2026-11-25 16:05:00 DONE q03_vary_height/sim_d_h20 real=6m28.402s
+2026-11-25 16:05:00 QUEUE END
+2026-11-26 01:26:57 START q04_slowing_u/sim_a_zero_at_140m
+2026-11-26 01:48:49 DONE q04_slowing_u/sim_a_zero_at_140m real=19m46.399s
+2026-11-26 01:48:49 START q04_slowing_u/sim_b_zero_at_top
+2026-11-26 02:10:54 DONE q04_slowing_u/sim_b_zero_at_top real=19m58.060s
+2026-11-26 02:10:54 START q05_rising_n/sim_a_ramp
+2026-11-26 02:22:17 FAILED q05_rising_n/sim_a_ramp real=10m14.453s
+2026-11-26 02:22:17 START q05_rising_n/sim_b_control
+2026-11-26 02:33:20 FAILED q05_rising_n/sim_b_control real=9m52.922s
+2026-11-26 02:33:20 QUEUE END
+2026-11-26 13:00:42 START q06_ramp_aloft/sim_a_ramp_at_80m
+2026-11-26 13:23:33 DONE q06_ramp_aloft/sim_a_ramp_at_80m real=20m35.441s
+2026-11-26 13:23:33 QUEUE END
+2026-11-26 13:25:08 SMOKE OK q07_taller_bumps/sim_a_h5
+2026-11-26 13:26:31 SMOKE OK q07_taller_bumps/sim_b_h7p5
+2026-11-26 13:26:31 START q07_taller_bumps/sim_a_h5
+2026-11-26 13:49:07 DONE q07_taller_bumps/sim_a_h5 real=20m23.980s
+2026-11-26 13:49:07 START q07_taller_bumps/sim_b_h7p5
+2026-11-26 14:11:34 DONE q07_taller_bumps/sim_b_h7p5 real=20m14.428s
+2026-11-26 14:11:34 QUEUE END

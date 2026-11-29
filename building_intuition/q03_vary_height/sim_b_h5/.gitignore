@@ -1,0 +1,11 @@
+# Track only the configuration and scripts; build and output are ignored.
+*
+!.gitignore
+!jobcomp
+!cppdefs.h
+!param.h
+!croco.in
+!build_and_run.sh
+!make_inputs.py
+!make_w_movie.py
+!analyze.py

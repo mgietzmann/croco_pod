@@ -1,0 +1,9 @@
+- [Amchitka incremental plan](amchitka-incremental-plan.md) — START HERE: current state 2026-11-28 at the top (half-K1 sill run done; open surface-current question), history below
+- [Machines](machines.md) — M1 Air until 2026-11-28, then the Ubuntu x86_64 sim PC; re-verify toolchain and re-time before long runs
+- [Building intuition](building-intuition.md) — building_intuition/ question-driven small sims (Q1-Q7 done); Context.md has rules, queue, log
+- [Ask before running](ask-before-running.md) — propose and wait before any command/change that writes, builds or runs; commit only when told
+- [Working style](working-style-amchitka.md) — one change at a time, predict first, explain physically, movies with each run
+- [Explaining physics](explaining-physics.md) — step-by-step derivations, physical pictures, numbers from their sims, theory vs measured
+- [Reuse test-case keys](reuse-test-case-keys.md) — per-sim folders; edit an existing case key in place, no new keys
+- [Amchitka run cost](amchitka-run-cost.md) — M1 timings only (historical); re-measure on the PC
+- [Amchitka sim status (old)](realistic-sim-tracking-plan.md) — historical: sims/amchitka 10 m setup of 2026-11-23, superseded by the incremental plan

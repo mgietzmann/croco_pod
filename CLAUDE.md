@@ -1,6 +1,7 @@
 # croco_pod
 
-A VS Code Dev Container for running the CROCO ocean model on Apple Silicon (native arm64).
+A VS Code Dev Container for running the CROCO ocean model. It builds natively on arm64 (Apple
+Silicon, where it started) and x86_64 (the Ubuntu sim PC it runs on now).
 This repo holds the container definition plus the user's CROCO configurations; the
 CROCO source itself lives in the image.
 
@@ -46,10 +47,12 @@ Limits, so the voice never costs correctness:
 
 | Path | What |
 |---|---|
-| `Dockerfile` | Image: Ubuntu 24.04 + micromamba + CROCO + croco_pytools |
-| `toolchain.yml` | Extra conda packages + version pins, solved together with the pytools' `env.yml` |
+| `Dockerfile` | Image: Ubuntu 24.04 + apt toolchain + uv + CROCO + croco_pytools |
+| `pyproject.toml`, `uv.lock`, `.python-version` | The Python env (pytools deps + dev tools), installed by uv into `/opt/venv` |
 | `.devcontainer/devcontainer.json` | VS Code config (extensions, env vars, mounts) |
-| `bin/croco-new-config` | Helper that creates a configuration under `CONFIGS/` (on PATH in the container) |
+| `alligator/` | Workspace Python library of reusable checks/tools; installed editable into `/opt/venv` by `uv sync` (postCreateCommand), CLI commands `croco-<tool>` from `alligator/cli/` |
+| `alligator/design/` | Specs for alligator; a module is written only after its spec is reviewed by the user |
+| `tutorials/` | One folder per CROCO tutorial, each with its own `NOTES.md` |
 | `CONFIGS/<name>/` | User configurations — this is where model work happens |
 
 Inside the container:
@@ -57,56 +60,66 @@ Inside the container:
 | Path / var | What |
 |---|---|
 | `$CROCO_DIR` = `/opt/croco` | CROCO source (v2.1.3), baked into the image |
+| `$CROCO_SRC` = `/opt/croco/OCEAN` | Where `jobcomp` takes the source from (overrides its `SOURCE1`) |
 | `$PYTOOLS_DIR` = `/opt/croco_pytools` | croco_pytools (v2.0.6), Fortran helpers precompiled |
 | `$CROCO_CONFIGS` | `<workspace>/CONFIGS` |
-| `/opt/conda/envs/croco_pyenv` | The single toolchain env (see below) |
+| `/opt/venv` | The Python env, first on `PATH` (no activation) |
 
 ## The one-toolchain rule
 
-Everything that compiles, links or runs — gcc/gfortran/cpp (GCC 15.3), NetCDF-Fortran 4.6,
-OpenMPI 5.0, Python 3.11, f2py, fortls — comes from the conda env `croco_pyenv`, which is
-active by default (`.bashrc` for terminals, `SHELL`/`ENTRYPOINT` for non-interactive use).
-apt installs only general utilities.
+Two sources, no overlap:
 
-- Do not install compilers, NetCDF or MPI via apt, or mix in system ones: gfortran `.mod`
-  files are compiler-version-specific and mixed stacks fail at compile or run time.
-- Add packages to `toolchain.yml` (conda-forge), not with ad-hoc `pip`/`apt` in the Dockerfile.
-- After changing a pin in `toolchain.yml`, rebuild the image and recompile every config.
+| What | From | Versions (2026-11-29) |
+|---|---|---|
+| gcc / gfortran / cpp, NetCDF-Fortran, OpenMPI | apt (Ubuntu 24.04) | GCC 13.3, netCDF-Fortran 4.5.4 / netCDF 4.9.2, OpenMPI 4.1.6 |
+| Python and every Python package (incl. f2py, fortls, ruff, complexipy, pytest) | uv, from `uv.lock` | Python 3.12.16, uv 0.13.8 |
+
+- Ubuntu builds its NetCDF-Fortran and OpenMPI against its own gfortran, so `.mod` files and libraries
+  match. Don't add compilers, NetCDF or MPI from anywhere else (conda, pip, source builds): gfortran
+  `.mod` files are compiler-version-specific and mixed stacks fail at compile or run time.
+- Python packages: `uv add <pkg>` in the workspace. It installs into `/opt/venv` at once
+  (`UV_PROJECT_ENVIRONMENT`) and records it in `pyproject.toml` / `uv.lock`, which the next rebuild installs.
+  No ad-hoc `pip install`.
+- Python is 3.12 because `pyinterp` (needed by pytools) has Linux wheels only for cp312+.
+- After changing an apt package or the base image, rebuild and recompile every config.
 
 ## Workflow
 
 ```sh
-croco-new-config MyConfig                  # default options: oce-dev,pytools,test_cases
+croco-seed $CROCO_CONFIGS/MyConfig --croco-in Basin   # suffix of a TEST_CASES/croco.in.*; omit for OCEAN/croco.in
 cd $CROCO_CONFIGS/MyConfig
 # edit cppdefs.h (pick the case, `# define MPI`), param.h (NP_XI/NP_ETA, grid), croco.in
 ./jobcomp --jobs 8
 mpirun -np 4 ./croco croco.in              # NP_XI*NP_ETA must equal -np
 ```
 
-Pre/post-processing: `croco_pytools` scripts in the config's `croco_pytools/prepro`
-(or `$PYTOOLS_DIR/prepro`), run with the default `python`.
+Pre/post-processing: `croco_pytools` scripts in `$PYTOOLS_DIR/prepro`, run with the default `python`.
+Other inputs a case needs (e.g. `croco_stations.in`, `TEST_CASES/` files) are copied by hand.
 
-Smoke test for the toolchain: create a config, `#undef REGIONAL` / `#define BASIN`, enable MPI
-in the BASIN block, `cp TEST_CASES/croco.in.Basin croco.in`, set NTIMES small, compile, run on
-4 ranks → expect `MAIN: DONE` and `basin_his.nc`.
+Smoke test for the toolchain: `croco-seed <dir> --croco-in Basin`, `#undef REGIONAL` / `#define BASIN`,
+enable MPI in the BASIN block, set NTIMES 100, compile, run on 4 ranks → expect `MAIN: DONE`,
+`basin_his.nc`, and step-100 KE `1.280840106E-05`. `pytest alligator/tests --runslow` covers the serial case.
 
 ## Gotchas (already handled — don't "fix" these back)
 
 - **`-mcmodel=medium`**: CROCO's `jobcomp` passes it by default; gfortran on arm64 rejects it.
-  `croco-new-config` strips it from each new config's `jobcomp`. Configs created another way
-  need `--fflags "-O2 -fdefault-real-8 -fdefault-double-8 -std=legacy"`.
-- **`create_config.bash` quirks** (worked around in the helper): it only splits `-o` on the first
-  comma (pass options space-separated); it finds pytools at `$PWD/../croco_pytools` (run it
-  from `$CROCO_DIR`); without `-f` it prompts interactively.
-- **MPI oversubscription**: OpenMPI 5 uses `PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe`
-  (set in devcontainer.json). The old `OMPI_MCA_rmaps_base_oversubscribe` is silently ignored.
+  `croco-seed` copies `jobcomp` unchanged, so on arm64 compile with
+  `./jobcomp --fflags "-O2 -fdefault-real-8 -fdefault-double-8 -std=legacy"`; on x86_64 it is kept.
+  The `sims/` folders came from the Mac with it already stripped: fine on x86_64 while static
+  arrays stay under 2 GB per rank; larger grids need it back.
+- **MPI oversubscription**: OpenMPI 4 (apt) uses `OMPI_MCA_rmaps_base_oversubscribe=1` (set in
+  devcontainer.json). The OpenMPI 5 form `PRTE_MCA_rmaps_default_mapping_policy` is ignored by it.
+- **pytools' f2py helpers (`toolsf`)**: their Makefile uses f2py's distutils flags, which don't exist on
+  Python 3.12. The Dockerfile builds `toolsf` with the same steps and F77 flags through f2py's meson
+  backend instead; output was bit-identical to the old build.
 - **Non-root**: everything runs as user `croco` (UID 1000) because `mpirun` refuses root.
 
 ## Things that don't persist
 
-- Edits under `/opt/croco`, `/opt/croco_pytools` or `/opt/conda` are lost on rebuild. Persistent
+- Edits under `/opt/croco`, `/opt/croco_pytools` or `/opt/venv` are lost on rebuild (packages added
+  with `uv add` come back, because they are in `uv.lock`). Persistent
   work goes in the workspace (`CONFIGS/`). If CROCO source edits are needed, raise it with the
   user — the plan would be to clone CROCO into the workspace and point `$CROCO_DIR` there.
-- Changes to `Dockerfile`, `toolchain.yml` or `devcontainer.json` only take effect after
+- Changes to `Dockerfile` or `devcontainer.json` only take effect after
   "Dev Containers: Rebuild Container" on the host; Claude can't rebuild from inside. Ask the user.
 - Claude Code login/settings persist in the `croco-claude-config` Docker volume.

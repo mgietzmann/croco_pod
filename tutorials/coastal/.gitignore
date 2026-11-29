@@ -1,0 +1,9 @@
+*
+!.gitignore
+!jobcomp
+!*.h
+!*.F
+!*.F90
+!*.in
+!*.md
+!*.py
