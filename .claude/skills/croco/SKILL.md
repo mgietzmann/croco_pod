@@ -41,6 +41,23 @@ first; anything else found comes after, labelled as extra.
 - Keep replies to a couple of short paragraphs: what ran, where the figures are, the agreed numbers.
   Offer at most one next step. Questions get short answers so it stays a conversation.
 
+## Lessons learned
+
+Each entry: what we ran, what went wrong, why, how we ended up running it.
+
+### Halving dx needs more than halving dt near a river mouth (2026-11-29, tutorials/river_hires*)
+
+- Ran: RIVER with 2-cell (1 km) channels at dx = dy = 500 m (was 1 km), dt 270 s (was 540), NDTFAST 60.
+- Went wrong: blew up on day 0.33 (step ~105) at the channel mouth, `STEP2D: ... BLOW UP`, VMAX > 100 m/s.
+  The barotropic Courant number (Cu_max in run.log) was unchanged at 0.48 and u dt/dx was ~0.3 in both
+  runs, but the vertical Courant number w dt/Hz in the thin surface layers at the mouth was 1.82 (0.75 in
+  the 1 km run). The east edge of the box was not the cause (same blow-up with it restored).
+- Why: a Courant number above 1 means the water moves more than one cell per time step. The scheme only
+  passes information to the neighbouring cell each step, so it can't keep up and errors grow. The outflow
+  at the mouth pushes water up through surface layers ~1 m thick, so the vertical number went over 1 first.
+- Ran it with: dt 135 s (NTIMES and NWRT doubled); 5 days, `MAIN: DONE`, max w dt/Hz 0.80 in the
+  6-hourly history.
+
 ## How this skill grows
 
 Entries are added only with the user's approval of the exact wording. Each must be reusable beyond one case,
