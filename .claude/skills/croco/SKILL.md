@@ -34,6 +34,13 @@ Agree with the user on what gets measured (which numbers, where, at what times) 
 and write that in the folder's NOTES.md. Run only once that is agreed. Afterwards, report each agreed item
 first; anything else found comes after, labelled as extra.
 
+## Talking with the user
+
+- Run the simulations and report what was agreed. Don't guess what the user is trying to work out, and
+  don't add interpretation they didn't ask for.
+- Keep replies to a couple of short paragraphs: what ran, where the figures are, the agreed numbers.
+  Offer at most one next step. Questions get short answers so it stays a conversation.
+
 ## How this skill grows
 
 Entries are added only with the user's approval of the exact wording. Each must be reusable beyond one case,
