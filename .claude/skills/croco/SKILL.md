@@ -58,6 +58,13 @@ Each entry: what we ran, what went wrong, why, how we ended up running it.
 - Ran it with: dt 135 s (NTIMES and NWRT doubled); 5 days, `MAIN: DONE`, max w dt/Hz 0.80 in the
   6-hourly history.
 
+### Put river sources at the head of a channel, not on the bare coast (2026-11-29, tutorials/river*)
+
+- Ran: RIVER with PSOURCE in long channels (stock), in 2-cell channels, and directly on the coast.
+- Went wrong: on the bare coast the plume came out weaker and thicker.
+- Why: with the same inflow profile in all three runs, the coast run was still weaker, so it is the channel.
+- Ran it with: a short channel (2 cells) carved into the land; it did as well as the long stock channels.
+
 ## How this skill grows
 
 Entries are added only with the user's approval of the exact wording. Each must be reusable beyond one case,
