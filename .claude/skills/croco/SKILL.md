@@ -65,6 +65,16 @@ Each entry: what we ran, what went wrong, why, how we ended up running it.
 - Why: with the same inflow profile in all three runs, the coast run was still weaker, so it is the channel.
 - Ran it with: a short channel (2 cells) carved into the land; it did as well as the long stock channels.
 
+### With USE_CALENDAR, the dates and output_time_steps in croco.in override NTIMES and NWRT
+
+- Ran: ESTUARY as stock, expecting NTIMES 8640 (12 h) and history every NWRT = 100 steps.
+- Went wrong: it ran 24 h with hourly history. run.log said "Ntimes from date_start and date_end: 17280".
+- Why: with USE_CALENDAR, the run length comes from start_date / end_date, and the history interval from
+  output_time_steps DT_HIS (hours): read_inp.F sets nwrt = ceiling(dt_his*3600/dt). NTIMES and NWRT in
+  croco.in are ignored.
+- Ran it with: set run length and output interval through start_date / end_date and output_time_steps,
+  and check the "Ntimes from date_start" line in run.log.
+
 ## How this skill grows
 
 Entries are added only with the user's approval of the exact wording. Each must be reusable beyond one case,
