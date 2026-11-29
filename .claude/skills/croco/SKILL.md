@@ -34,6 +34,19 @@ Agree with the user on what gets measured (which numbers, where, at what times) 
 and write that in the folder's NOTES.md. Run only once that is agreed. Afterwards, report each agreed item
 first; anything else found comes after, labelled as extra.
 
+## Building a custom model
+
+Build it up one input at a time, from what should matter most to what should matter least, so each step
+can be debugged and its effect seen:
+
+- Start from the grid and bathymetry at rest (nothing should move), then add forcing one piece at a time,
+  e.g. tide, boundary currents, rivers and T/S (density), atmosphere (wind, heat, pressure), waves, sediment.
+- The order depends on the place and the question: propose an order with the reason for it, and let the
+  user choose.
+- All steps live as subfolders of one folder for the model being built (e.g. `sims/<model>/<nn>_<step>/`).
+  Each step is its own run, with outputs agreed before it runs (see "Before a run") and compared against
+  the previous step.
+
 ## Talking with the user
 
 - Run the simulations and report what was agreed. Don't guess what the user is trying to work out, and
