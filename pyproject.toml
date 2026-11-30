@@ -64,6 +64,7 @@ dependencies = [
 # alligator CLI commands (code in alligator/cli/), installed into /opt/venv/bin.
 [project.scripts]
 croco-seed = "alligator.cli.seed:main"
+croco-copernicus-login = "alligator.cli.copernicus_login:main"
 
 [dependency-groups]
 dev = [

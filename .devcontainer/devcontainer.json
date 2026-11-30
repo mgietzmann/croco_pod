@@ -25,7 +25,9 @@
 
   // Install alligator (editable) and its CLI commands (croco-seed, ...) into
   // /opt/venv; the workspace is not available while the image builds.
-  "postCreateCommand": "uv sync --locked",
+  // Then log the Copernicus Marine Toolbox in again ($HOME is wiped on rebuild) if
+  // .secrets/copernicusmarine.env exists (alligator/design/copernicus_login.md).
+  "postCreateCommand": "uv sync --locked && croco-copernicus-login --if-present",
 
   "containerEnv": {
     // Let mpirun place more ranks than cores (OpenMPI 4 syntax, from apt).

@@ -1,2 +1,5 @@
 CONFIGS/*
 __pycache__/
+
+# Credentials (e.g. Copernicus Marine, see alligator/design/copernicus_login.md). Never commit.
+.secrets/
