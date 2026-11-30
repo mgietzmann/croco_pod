@@ -10,10 +10,12 @@ RAW = HERE / "raw"
 FIGURES = HERE / "figures"
 OUTPUT = HERE / "gulf_bathy.nc"
 
-# Model box (degrees) and the stitched grid, which adds 0.5 deg margin on every side
-# so the model grid can be rotated or moved a little without re-stitching.
-MODEL_BOX = {"west": -156.0, "east": -144.0, "south": 55.5, "north": 61.5}
-MARGIN = 0.5
+# Model box (degrees): plain lon/lat, no rotation. South edge 54.0N puts >= ~0.6 deg of water
+# deeper than 4000 m along the whole south edge (4000 m is reached at 54.61N at 156W); north
+# edge clears the head of Knik Arm (61.5N). The stitched grid adds MARGIN on every side, so
+# make_grid.py's averaging has data past the model edges.
+MODEL_BOX = {"west": -156.0, "east": -144.0, "south": 54.0, "north": 61.7}
+MARGIN = 0.2
 GRID_BOX = {
     "west": MODEL_BOX["west"] - MARGIN,
     "east": MODEL_BOX["east"] + MARGIN,
@@ -21,7 +23,7 @@ GRID_BOX = {
     "north": MODEL_BOX["north"] + MARGIN,
 }
 # 1.5" in latitude (46.3 m) x 3" in longitude (48.4 m at 58.5 N): near-square ~48 m cells,
-# so the 50 m Cook Inlet grid keeps its detail. 15600 x 16800 cells, ~1 GB per float32 field.
+# so the 50 m Cook Inlet grid keeps its detail. 14880 x 19440 cells, ~1.2 GB per float32 field.
 DLAT = 1.5 / 3600.0
 DLON = 3.0 / 3600.0
 

@@ -1,6 +1,7 @@
 # Gulf bathymetry: methods
 
-One bathymetry grid for the Gulf of Alaska shelf, 156–144W, 55.5–61.5N, including Cook Inlet.
+One bathymetry grid for the gulf model box, 156–144W, 54.0–61.7N: the shelf including Cook Inlet, the
+slope, and abyssal plain all along the south edge.
 It is made from three high-resolution NOAA compilations, with gaps filled from a global grid.
 
 ```sh
@@ -38,13 +39,13 @@ ETOPO was picked over GEBCO because NCEI serves it as tiles a script can downloa
 | `raw/wgoa/` | 200.8 MB zip (whole supplement) + 69.5 MB inner zip + GeoTIFF (~200 MB, est.) |
 | `raw/etopo/` | 4 GeoTIFF tiles, ~86 MB |
 | `raw/manifest.json` | size + SHA-256 of every download, checked on rerun |
-| `gulf_bathy.nc` | 262 M cells, 579 MB (compressed) |
+| `gulf_bathy.nc` | 289 M cells, 983 MB compressed |
 
 ## Stitching (`stitch.py`)
 
 1. **Common grid.** Regular lon/lat (WGS84), 1.5″ in latitude × 3″ in longitude (46.3 × 48.4 m at
-   58.5N), so the 50 m Cook Inlet data keeps its detail. It covers the model box plus 0.5° on each side
-   (156.5–143.5W, 55–62N): 15600 × 16800 cells. The NAD83 vs WGS84 difference (~1–2 m) is ignored.
+   58.5N), so the 50 m Cook Inlet data keeps its detail. It covers the model box plus 0.2° on each side
+   (156.2–143.8W, 53.8–61.9N): 14880 × 19440 cells. (Runs 1–3 used 156.5–143.5W, 55–62N.) The NAD83 vs WGS84 difference (~1–2 m) is ignored.
 2. **Warp** every source onto it **bilinearly**. The grid is as fine as or finer than every source, so
    nothing is averaged away. The model grid is coarsened from this later by `make_grid.py`, which does a
    cosine-weighted average over each model cell (`WEIGHTED_AVERAGING` in `compute_hraw.F`).
@@ -128,4 +129,5 @@ ETOPO was picked over GEBCO because NCEI serves it as tiles a script can downloa
   a sounding-density map from the NCEI NOS surveys, to know where Zimmermann actually had data. Run 1 figures
   are kept in `figures/v1_no_gmrt/`.
 - Measured: `fetch.py` 4 min 52 s (Wayback SHA-1s matched). `stitch.py` run 1: 4 min 35 s, 19.1 GB peak
-  RAM; run 2 (with GMRT): 6 min, 21.2 GB.
+  RAM; run 2 (with GMRT): 6 min, 21.2 GB; run 4 (new box 156–144W, 54.0–61.7N, MSL correction):
+  7 min 5 s, 23.1 GB.
