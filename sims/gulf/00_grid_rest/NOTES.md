@@ -95,6 +95,29 @@ in the COASTAL block) as its own step. It forces splines vertical advection for 
   max |zeta change| 1.3e-4 m; max vertical Courant 3.1e-3; wind stress exactly 0.
   Figures: `00a_uniform/analysis_timeseries.png`, `analysis_map.png`; numbers `analysis.txt`.
 
+## 00b setup and results (`00b_stratified/`)
+
+- Start: one horizontally uniform T/S profile at rest, so any current is model error. Profile:
+  GLORYS12 monthly mean 2022-08 (`../data/fetch_glorys.py`, dataset
+  `cmems_mod_glo_phy_my_0.083deg_P1M-m`), area average (cos lat weighted) over all water in the box
+  (`make_profile.py` → `profile_2022-08.csv/.png`): 12.9 °C / 31.44 at the surface, thermocline
+  15–50 m, 3.0 °C at 900 m, 1.15 °C at 4000 m; S to 34.68. Data to 5275 m, held constant below.
+  `make_ini.py` puts it on every column's sigma levels → `croco_ini.nc`.
+- Config: 00a with ANA_INITIAL off, NRREC 1 / `croco_ini.nc`, dates 2022-08-01 to 08-02 (a first
+  run labelled 2000-01-01 gave identical numbers; nothing here depends on the date).
+- 1 day: `MAIN: DONE`, 242 s. max |u| by depth band at 24 h (peak): shelf < 200 m 69 (73) mm/s,
+  slope 200–3000 m 133 (135) mm/s, deep > 3000 m 46 (46) mm/s; still creeping up on the slope.
+  Overall max |u| 0.135 m/s at 56.18N 152.86W; max |ubar| 0.037 m/s; max |zeta change| 5.5 mm;
+  max vertical Courant 0.045 (h 399 m).
+  Where: a band along the 200–1000 m contours all along the shelf break, rings at the seamounts,
+  speckle in the PWS fjords and Kodiak bays; mid-shelf, Cook Inlet and abyssal plain quiet. Classic
+  sigma pressure-gradient error (steep slopes × stratification); the real-ocean response to a flat
+  stratification (mixing at a sloping bottom) would be mm/s.
+- User's call (2026-11-30): acceptable for now, not a blocker. Levers if it matters later: smaller
+  `rfact`, other stretching.
+- Figures: `analysis_regions.png`, `analysis_map.png`, `analysis_timeseries.png`,
+  `surface_speed.mp4`; numbers `analysis.txt`.
+
 ## Outputs (proposal, to agree before 00a)
 
 1. Grid figures: h, mask, rx0 and rx1 maps, and h_raw − h (what smoothing removed).
