@@ -1,6 +1,6 @@
 # aviso_tides
 
-**Status:** drafted
+**Status:** under implementation
 
 ## Table of Contents
 
@@ -39,7 +39,8 @@ Does not cover:
 
 ## Background
 
-What AVISO+ serves under `/auxiliary/tide_model/` (listed 2026-12-01):
+What AVISO+ serves (listed 2026-12-01; the same files under FTP/SFTP `/auxiliary/tide_model/` and
+THREDDS `dataset-auxiliary-fes-tide-model/`):
 
 | Remote path | Content | Size |
 |---|---|---|
@@ -57,8 +58,18 @@ FES2022b has no currents, so currents come from FES2014a. croco_pytools' `fes202
 (`$PYTOOLS_DIR/prepro/readers.jsonc`) is written for that pairing. Its heights variables are
 `amplitude`/`phase` and its currents variables `Ua`/`Ug`, `Va`/`Vg`, in separate files per wave.
 
-Access: plain FTP (port 21) sends the password unencrypted, and FTPS is refused. SFTP on port 2221 works
-with the same login.
+Access, all with the AVISO+ login (measured 2026-12-01, one connection, on a line that does 8.7 MB/s
+elsewhere):
+
+| Route | Speed | Note |
+|---|---|---|
+| FTP, `ftp-access.aviso.altimetry.fr:21` | not tried | password unencrypted; FTPS refused |
+| SFTP, same host, port 2221 | 0.1 MB/s (curl/libssh and OpenSSH alike) | 5.7 GB ≈ 16 h |
+| HTTPS, THREDDS `fileServer` on `tds-odatis.aviso.altimetry.fr` | 1.06 MB/s | Basic auth, byte ranges (resume) |
+
+AVISO asks users to "limit simultaneous accesses to one or two, in order to leave bandwidth for others
+users" ([ftp.html](https://www.aviso.altimetry.fr/en/data/data-access/ftp.html)). THREDDS' NetcdfSubset
+can't help here: the FES files are `.xz`-compressed, so they can't be subset on the server.
 
 ## Decisions
 
@@ -66,12 +77,13 @@ with the same login.
   (2026-12-01). Open-boundary forcing then includes barotropic velocity, as pytools expects.
 - Chose `ocean_tide_extrapolated` over `ocean_tide_20241025` because values over land keep the model's
   coastal cells from interpolating into gaps.
-- Chose SFTP over FTP because FTP sends the password in clear text and AVISO refuses FTPS.
-- Chose curl over Python `ftplib`/paramiko because curl does SFTP (built with libssh), resumes, and
-  needs no new dependency.
-- Chose a pinned host-key SHA-256 (`--hostpubsha256`) over `~/.ssh/known_hosts` because `$HOME` is
-  rebuilt with the image, and over skipping the check (`-k`) because then a fake server could collect
-  the password.
+- Chose HTTPS from THREDDS over SFTP because it is 10× faster per connection (see Background), and
+  over FTP because FTP sends the password in clear text.
+- Chose one connection at a time, files one after another, over parallel or split downloads because
+  AVISO asks for one or two connections at most.
+- Chose curl's normal TLS certificate check over pinning because the server has a CA-signed certificate;
+  never `-k`, because then a fake server could collect the password.
+- Chose curl over Python `urllib`/`requests` because curl resumes (`-C -`) and needs no new dependency.
 - Chose a netrc file in a private temporary directory (mode 0600, deleted afterwards) over `-u user:pass`
   because command lines are visible to every process (`ps`).
 - Chose refusing to run when git does not ignore the secrets file because a committed password cannot be
@@ -122,26 +134,28 @@ it prints the `[Tide_Input_Files]` block (see [Output](#output)).
 
 ### Sources
 
-Host `ftp-access.aviso.altimetry.fr`, SFTP port 2221, root `/auxiliary/tide_model/`.
+`https://tds-odatis.aviso.altimetry.fr/thredds/fileServer/dataset-auxiliary-fes-tide-model/<remote file>`,
+HTTP Basic auth. The expected size of each file is the `Content-Length` of a `HEAD` request (the
+catalog's `dataSize` is rounded).
 
 | Kind | Remote file | Checked with |
 |---|---|---|
-| `h` | `fes2022b/ocean_tide_extrapolated/<wave>_fes2022.nc.xz` | size from the remote listing |
-| `u` | member `<wave>.nc` of `fes2014a_currents/eastward_velocity.tar.xz` | the `.sha256sum` next to it |
-| `v` | member `<wave>.nc` of `fes2014a_currents/northward_velocity.tar.xz` | the `.sha256sum` next to it |
+| `h` | `fes2022b/ocean_tide_extrapolated/<wave>_fes2022.nc.xz` | size |
+| `u` | member `<wave>.nc` of `fes2014a_currents/eastward_velocity.tar.xz` | size, and the `.sha256sum` next to it |
+| `v` | member `<wave>.nc` of `fes2014a_currents/northward_velocity.tar.xz` | size, and the `.sha256sum` next to it |
 
-The host-key SHA-256 is a constant in the module. It is captured once with `ssh-keyscan` while the module
-is implemented and shown to the user before it is committed. A run whose host key does not match fails
-before sending the password.
+Tarball members are `eastward_velocity/<wave>.nc` / `northward_velocity/<wave>.nc` (~133 MB each).
 
 ### Behaviour
 
 1. Check the arguments: unknown wave (not one of the 34), both or neither of `grid`/`box`, box crossing
-   0°/360°. Fail before touching the network.
+   0°/360°, `out` already exists (`FileExistsError`; for other waves or another box, write a new
+   folder). Fail before touching the network.
 2. Check the secrets file: present, both keys non-empty, ignored by git (`git check-ignore`).
-3. For each remote file needed and not already valid in the cache: download it with curl over SFTP
-   (pinned host key, temporary netrc) to `<name>.part`, check size or SHA-256, then rename. Every
-   download, or none, is complete before step 4.
+3. For each remote file needed and not already valid in the cache, one at a time: get its size
+   (`HEAD`), download it with curl over HTTPS (netrc in a temporary folder) to `<name>.part`, resuming a
+   `.part` left by an interrupted run, check size and (tarballs) SHA-256, then rename. Every download, or
+   none, is complete before step 4.
 4. Heights: decompress each `<wave>_fes2022.nc.xz` (Python `lzma`) to a temporary file and crop it.
    Currents: stream each tarball once (`tarfile` mode `r|xz`), extracting only the wanted members
    (matched by base name, ignoring case) to temporary files, and crop them.
@@ -193,10 +207,11 @@ tide_multi_files_v_file = fes2014a_v/<tide_wave>.nc
 
 ### Tests
 
-`alligator/tests/test_aviso_tides.py`, no network: the curl call is replaced by a fake that copies from
-small fixture files (a synthetic FES-like `.nc.xz` and `.tar.xz` built in the test). Cases: secrets file
-missing or not ignored by git; unknown wave; box crossing 0°; box from a grid file vs numbers, both
+`alligator/tests/test_aviso_tides.py`. **No test ever contacts AVISO** (user, 2026-12-01: don't load
+their service from unit tests): an autouse fixture makes the real curl call fail, the download tests
+use a fake server built from small synthetic FES-like `.nc.xz` and `.tar.xz` files, and the test of the
+curl call itself fakes `subprocess.run`. The real server was checked by hand once (2026-12-01: login,
+`HEAD` sizes, 1.06 MB/s). Cases: secrets file missing or not ignored by git; unknown wave; box crossing 0°; box from a grid file vs numbers, both
 conventions; crop keeps variables and attributes; cache reused (fake not called twice); wrong checksum
 leaves `out` and the cache's final names untouched; missing tarball member; the password appears in no
-output, exception or command-line argument. One `--runslow` test (skipped by default) lists the real
-server with the pinned key.
+output, exception or command-line argument.

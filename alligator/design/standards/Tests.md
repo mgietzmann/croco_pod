@@ -33,6 +33,10 @@ which is done per run and recorded with that run.
   gets a test, so a test fails when the code drifts from the agreed design.
 - **Fast by default, slow on request.** Tests that compile or run CROCO are marked `slow` and skipped
   unless asked for, so the default run takes seconds.
+- **No test touches the network, not even `slow` ones.** Data services (AVISO, Copernicus Marine,
+  NOAA, …) are other people's servers, and the suite runs often; an opt-in network test still runs
+  whenever someone uses `--runslow` for the CROCO tests. A module that downloads is tested against a
+  fake transport, and a real server is checked by hand once, with the check recorded in its design doc.
 - **Expected values from outside the code.** A number is checked against a hand calculation, a CROCO log
   line or the source file, never against a value the code itself produced earlier.
 - **Results live in the commit or PR**, not in the design doc (see [design/README.md](../README.md#process)).
@@ -69,5 +73,5 @@ pytest alligator/tests --runslow      # also compile/run CROCO
 | Real `$CROCO_DIR` files may be read, never changed | `filecmp.cmp(out / "param.h", croco / "OCEAN/param.h", shallow=False)` |
 | Environment changes via `monkeypatch`, never `os.environ[...] =` | `monkeypatch.setenv("CROCO_DIR", str(fake))` |
 | One behaviour per test; name says which | `test_refuses_existing_dest` |
-| No network | |
+| No network, ever: fake the transport, and add an autouse guard that makes the real call fail | `monkeypatch.setattr(mod, "_curl", fake)`; see `test_aviso_tides.py` `no_network` |
 | Float checks with an explicit tolerance and a reason | `assert ke == pytest.approx(1.2808e-05, rel=1e-6)  # log prints 10 digits` |

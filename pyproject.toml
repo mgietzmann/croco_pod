@@ -65,6 +65,7 @@ dependencies = [
 [project.scripts]
 croco-seed = "alligator.cli.seed:main"
 croco-copernicus-login = "alligator.cli.copernicus_login:main"
+croco-aviso-tides = "alligator.cli.aviso_tides:main"
 
 [dependency-groups]
 dev = [

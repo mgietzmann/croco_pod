@@ -3,3 +3,6 @@ __pycache__/
 
 # Credentials (e.g. Copernicus Marine, see alligator/design/copernicus_login.md). Never commit.
 .secrets/
+
+# Download caches (e.g. AVISO FES tides, see alligator/design/aviso_tides.md). Rebuilt by the tools.
+.cache/
