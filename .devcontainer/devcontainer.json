@@ -12,6 +12,10 @@
   // Run as the non-root user created in the Dockerfile (needed for mpirun).
   "remoteUser": "croco",
 
+  // Keep the container (and long jobs in it: downloads, model runs) running on the
+  // workstation when the VS Code window closes; stop it by hand (docker stop).
+  "shutdownAction": "none",
+
   // Keep the Claude Code login/settings across container rebuilds.
   "mounts": [
     "source=croco-claude-config,target=/home/croco/.claude,type=volume"
