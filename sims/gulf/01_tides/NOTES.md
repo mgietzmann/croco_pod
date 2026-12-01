@@ -10,8 +10,10 @@ pytools reads the grid from the folder it writes to).
   FES2022b heights (`ocean_tide_extrapolated`, 1/30°) + FES2014a currents (1/16°), 8 waves
   M2 S2 N2 K2 K1 O1 P1 Q1. Remote files and checksums in `../data/fes_tides/SOURCES.md`.
 - `tides.ini` → `croco_tide_fes2022.nc` (19.5 MB) with croco_pytools `make_tides.py`:
-  currents on, tidal potential on (COASTAL defines POT_TIDES), nodal corrections for 2022-08-01,
-  phases referenced to the model clock origin 1900-01-01 (00b's initial file is days since then).
+  currents on, tidal potential included (used only with POT_TIDES, off in stock COASTAL), origin
+  1900-01-01. Built for TIDES_MAS (stock COASTAL; pytools `tuto.tide.rst` warning): `use_calendar =
+  True`, no nodal correction on SSH (CROCO computes it during the run), nodal correction on currents
+  for 2022-08-01 (kept in the file, as pytools requires). Rebuilt that way 2026-12-01 14:07.
 - Run it from `$PYTOOLS_DIR/prepro`: it reads `./Modules/tides.txt` relative to the working
   directory. `cd $PYTOOLS_DIR/prepro && python make_tides.py <abs path>/tides.ini`.
 - **`make_tides.py` exits 0 on errors** (bare `sys.exit()`): check the log for `ERROR` and that the
@@ -32,6 +34,98 @@ M2 in the file (wet cells; Cmax = semi-major axis of the current ellipse):
 
 Tidal potential amplitude (M2): 3.7–5.7 cm. Not yet compared with NOAA station constants.
 
-## Run (to agree before it runs)
+## How the tide gets in (checked in the source)
 
-Config, run length and the outputs to measure are still to be decided.
+- CROCO adds the tide only to the boundary arrays: SSH to `zetabry_*` if `Z_FRC_BRY`, currents to
+  `ubarbry_*`/`vbarbry_*` if `M2_FRC_BRY` (`clm_tides.F` 392–441, 530–571). Without `FRC_BRY` the tide
+  never enters. `ANA_BRY` sets the boundary value to the model's current edge value
+  (`analytical.F`), so the tide would be added on top of that each step: not used.
+- So each run has a boundary file (`croco_bry.nc`); for 01a it is at rest (zeros, uniform T/S). The
+  later boundary currents (GLORYS) replace the zeros in the same file.
+- `TIDERAMP`: tide amplitude × tanh(time in days), ~1 day ramp (`clm_tides.F` 89).
+- `POT_TIDES` (off): adds the equilibrium tide `Ptide` (sum of `POT_Tamp cos(ωt − POT_Tphase)`) as
+  a surface pressure, `P − g·Ptide` (`prsgrd.F` 203): the direct pull of Moon and Sun inside the box.
+  M2 potential here 3.7–5.7 cm. Possible later as its own step.
+- One month separates M2, S2, N2, K1, O1 (and Q1 from O1); K1/P1 and S2/K2 need ~183 days.
+
+## 01a: barotropic tide (agreed 2026-12-01)
+
+Uniform T/S (20 °C, 35, as 00a), at rest, so the result is the depth-averaged tide alone and compares
+cleanly with FES. 01b will add 00b's stratification.
+
+- Seeded from 00b (`cppdefs.h`, `param.h`, `jobcomp`, `croco.in`). Changes, marked `gulf 01a`:
+  `TIDES` on (stock tide block: `SSH_TIDES`, `UV_TIDES`, `TIDES_MAS`, `TIDERAMP`; `POT_TIDES` off);
+  `OBC_WEST`, `OBC_SOUTH`, `OBC_EAST` open (north edge is all land); `FRC_BRY` on (stock:
+  `Z_`, `M2_`, `T_FRC_BRY`); `SPONGE` off, to see what the open edges do.
+- `make_inputs.py` → `croco_ini.nc` (00b's writer, uniform T/S, `scrum_time` 2022-08-01 in days since
+  1900) and `croco_bry.nc` (at rest, two times bracketing the run).
+- Run: 2022-08-01 → 09-02 (32 days), analysed over the last 30, built up in stages (10 days first).
+  Hourly history: zeta, ubar, vbar, Omega. **dt 120 s** (240 s blew up, see below), NDTFAST 40, 2 ranks.
+- First a 2-day test: stability, s/step, vertical Courant on the Cook Inlet flats.
+
+Outputs (agreed):
+1. Harmonic analysis (utide) of hourly zeta, ubar, vbar: M2, S2, N2, K1, O1 amplitude/phase maps,
+   and model − FES2022 difference maps.
+2. Model vs NOAA harmonic constants at ~8 stations (Anchorage, Nikiski, Seldovia, Seward, Kodiak,
+   Cordova, ...), from a small fetch script here.
+3. Boundary check: M2 model − FES within 10 cells of each open edge; max |ubar| there.
+4. Wet/dry: largest dry area in Cook Inlet at spring tide.
+5. Max vertical Courant (|ω| dt / Hz) and where; s/step; `MAIN: DONE`.
+6. Movie: SSH and depth-mean speed over one spring–neap cycle.
+
+## 01a results
+
+### Blow-ups at dt 240 s (2026-12-01)
+
+All runs in `01a_barotropic/`, each in its own folder with its `croco.in` / `croco.log`.
+
+| Run | dt | barotropic filter | Result |
+|---|---|---|---|
+| `test1_*` (2 days) | 240 | `M2FILTER_NONE` (stock) | `STEP2D` blow-up, step 435 (hour 29) |
+| `diag_orig_3min` | 240 | NONE | same, output every step |
+| `diag_A_m2filter` (1.25 d) | 240 | `M2FILTER_POWER` | ran |
+| `diag_B_dt120` (1.25 d) | 120 | NONE | ran |
+| `run10d_blowup` | 240 | POWER | blow-up, step 714 (hour 47.6) |
+| `diag_C_filter_everystep` | 240 | POWER | same, output every step |
+| `diag_B2_dt120_filter` (3 d) | 120 | POWER | ran |
+| `run10d_filter` (10 d) | 120 | POWER | ran |
+| `run10d_nofilter` (10 d) | 120 | NONE | ran |
+
+- Where and what: always the western Cook Inlet trough near Tyonek (60.6–60.8N, 151.4–151.7W, h 25–45 m,
+  next to the flats), where the tidal currents reach ~3 m/s. Sea level there flips sign every step
+  (a 2·dt oscillation) and grows ~15 % per step until `STEP2D` stops (VMAX 122 m/s / 5.3e6 m/s). The
+  vertical Courant number there stays ≤ 0.1; the wet/dry switches nearby only follow the oscillation.
+- A numerical mode, not physics. With the filter it grows more slowly (hour 47.6 instead of 29); a
+  smaller dt removes it. Horizontal advective Courant at dt 240: ~0.2 + 0.2 in x + y, under the WENO5
+  limit (~0.89) but enough with the trough's steep gradients. Which term is responsible was not
+  isolated.
+- **Decision (user, 2026-12-01): stock `M2FILTER_NONE`, dt 120 s.** At dt 120 the two 10-day runs give
+  the same sea level at all points to ~1 cm (filter or not).
+
+### 10 days, dt 120, `M2FILTER_NONE` (`run10d_nofilter/`, `analysis.txt`)
+
+1. `MAIN: DONE`, 5101 s wall, 0.708 s/step (2 ranks; another run alongside on other cores).
+2. Max vertical Courant 28.6 (hour 85, 61.39N 149.83W, h −3.4 m: upper Cook Inlet flats), > 1 in 7 of
+   241 hours. With the filter: 41.4 and > 1 in 80 hours (cause not looked at). Open problem:
+   `VADV_ADAPT_IMP` candidate.
+3. Cook Inlet dry area: 177–1342 km² (box with 31,340 km² of water cells).
+4. Max |ubar| within 10 cells of the edges: west 1.48, east 0.42, south 0.08 m/s.
+5. Sea level vs a FES prediction (8 waves, utide astronomical arguments and nodal factors), hours 36–240.
+   The prediction was checked first: next to the west edge, model and FES agree to rms 2 cm, lag 0.
+
+   | Point | range model / FES (m) | std ratio | rms diff (m) | lag | corr |
+   |---|---|---|---|---|---|
+   | west edge | 3.75 / 3.76 | 0.99 | 0.02 | 0 | 1.000 |
+   | deep 55N 148W | 3.25 / 3.28 | 0.98 | 0.02 | 0 | 1.000 |
+   | Kodiak | 3.35 / 3.33 | 1.00 | 0.04 | 0 | 0.999 |
+   | Seward | 4.24 / 4.07 | 1.04 | 0.05 | 0 | 1.000 |
+   | Cordova | 5.13 / 4.63 | 1.11 | 0.15 | 0 | 0.997 |
+   | Seldovia | 6.59 / 6.55 | 1.00 | 0.08 | 0 | 0.999 |
+   | Nikiski | 7.84 / 7.67 | 1.06 | 0.49 | 0 | 0.971 |
+   | Anchorage | 11.86 / 8.91 | 1.39 | 1.14 | 0 | 0.968 |
+
+   Anchorage: the model cell (h 10 m) sits next to the flats and FES uses its nearest point; not a
+   fair comparison yet.
+6. `tide_movie.mp4`: sea level and depth-mean speed, hourly.
+
+Restart for continuing: `run10d_nofilter/croco_rst.nc` (2022-08-11).

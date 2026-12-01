@@ -59,6 +59,7 @@ dependencies = [
     # reading PDFs (papers, tech memos); cryptography decrypts restricted PDFs
     "pypdf>=7.2.0",
     "cryptography>=50.0.2",
+    "utide>=0.4.0",
 ]
 
 # alligator CLI commands (code in alligator/cli/), installed into /opt/venv/bin.
