@@ -99,7 +99,7 @@ All runs in `01a_barotropic/`, each in its own folder with its `croco.in` / `cro
   smaller dt removes it. Horizontal advective Courant at dt 240: ~0.2 + 0.2 in x + y, under the WENO5
   limit (~0.89) but enough with the trough's steep gradients. Which term is responsible was not
   isolated.
-- **Decision (user, 2026-12-01): stock `M2FILTER_NONE`, dt 120 s.** At dt 120 the two 10-day runs give
+- **Decision (user, 2026-12-01): stock `M2FILTER_NONE`, dt 120 s.** Later also `VADV_ADAPT_IMP` (below). At dt 120 the two 10-day runs give
   the same sea level at all points to ~1 cm (filter or not).
 
 ### 10 days, dt 120, `M2FILTER_NONE` (`run10d_nofilter/`, `analysis.txt`)
@@ -128,4 +128,43 @@ All runs in `01a_barotropic/`, each in its own folder with its `croco.in` / `cro
    fair comparison yet.
 6. `tide_movie.mp4`: sea level and depth-mean speed, hourly.
 
-Restart for continuing: `run10d_nofilter/croco_rst.nc` (2022-08-11).
+
+### `VADV_ADAPT_IMP` (`run10d_vadv/`), kept (user, 2026-12-01)
+
+Adaptive implicit vertical advection (Shchepetkin 2015): the part of the vertical velocity above a
+Courant threshold is treated implicitly (`omega.F` 57–67); it forces splines vertical advection for
+momentum and tracers (`cppdefs_dev.h` 391–395, 513–518). The history `omega` is the sum of both parts
+(`wrt_his.F` 770), so the Courant numbers below are still the flow's.
+
+Same as `run10d_nofilter` otherwise. Result: `MAIN: DONE`, 4437 s (ran alone). Max vertical Courant
+26.6 (> 1 in 8 of 241 h). Sea level at the 8 points: rms difference to `run10d_nofilter` 0.0 cm (0.1
+Nikiski, 3.3 Anchorage). Upper Cook Inlet flats (h < 5 m, north of 60.6N, 1184 km²): max depth-mean
+speed 2.29 → 2.31 m/s, dry area 44–977 km² in both. Largest speed difference anywhere 0.12 m/s.
+Barely matters here: with uniform T/S the tidal current is nearly depth-uniform. Kept for 01b, where
+vertical advection carries T and S across the flats.
+
+Config in `01a_barotropic/` = `run10d_vadv` (binary identical). Restart for continuing:
+`run10d_vadv/croco_rst.nc` (2022-08-11).
+
+### Against NOAA tide gauges (`noaa_compare.py` → `run10d_vadv/noaa_compare.txt`, `.png`)
+
+All 8 NOAA water-level stations in the box; hourly verified heights and NOAA predictions, MSL, GMT
+(cached in `noaa/`). Model cell: nearest cell wet in ≥ 95 % of hours. Hours 36–240.
+
+| Gauge | model cell | range model / obs (m) | std ratio | rms (m) | lag | corr | vs prediction: std ratio, rms | weather (m) |
+|---|---|---|---|---|---|---|---|---|
+| Alitak | 0.4 km, h 16 | 4.54 / 4.44 | 1.02 | 0.16 | 0 | 0.996 | 1.01, 0.08 | 0.06 |
+| Kodiak Island | 3.9 km, h 21 | 3.35 / 3.46 | 1.00 | 0.17 | 0 | 0.994 | 1.00, 0.09 | 0.05 |
+| Seldovia | 2.1 km, h 15 | 6.59 / 6.62 | 1.03 | 0.22 | 0 | 0.997 | 1.02, 0.15 | 0.06 |
+| Seward | 2.4 km, h 31 | 4.24 / 4.11 | 1.05 | 0.21 | 0 | 0.995 | 1.04, 0.11 | 0.05 |
+| Cordova | 4.2 km, h 7 | 5.16 / 4.83 | 1.10 | 0.18 | 0 | 0.993 | 1.10, 0.15 | 0.07 |
+| Valdez | 2.1 km, h 37 | 5.16 / 4.67 | 1.15 | 0.33 | 0 | 0.994 | 1.14, 0.19 | 0.06 |
+| Nikiski | 1.3 km, h 13 | 7.84 / 7.27 | 1.10 | 0.43 | 0 | 0.977 | 1.10, 0.50 | 0.13 |
+| Anchorage | 8.1 km, h 2, wet 97 % | 7.14 / 10.02 | 0.97 | 1.04 | 0 | 0.949 | 1.00, 0.99 | 0.21 |
+
+(weather = std of observed − NOAA prediction; lag at hourly resolution, i.e. within ±30 min)
+
+- Open coast and lower Cook Inlet within 0–5 % of the gauges. Prince William Sound (Cordova, Valdez)
+  and Nikiski 10–15 % high, as against FES: a model feature, not FES.
+- Anchorage is not resolved at 4 km: the nearest cell that stays wet is 8 km away and 2 m deep, so
+  the model clips low water (range 7.1 m vs 10.0 m).

@@ -531,7 +531,7 @@
                       /* Sponge layers for UV and TS */
 # undef  SPONGE          /* gulf 01a: off first, to see what the open boundaries do (stock: define) */
                       /* Semi-implicit Vertical Tracer/Mom Advection */
-# undef  VADV_ADAPT_IMP
+# define VADV_ADAPT_IMP  /* gulf 01a: vertical Courant up to 29 on the upper Cook Inlet flats (stock: undef) */
                       /* Bottom friction in fast 3D step */
 # define LIMIT_BSTRESS
 # undef  BSTRESS_FAST
