@@ -50,7 +50,12 @@ def nc_bytes(tmp_path, names, seed):
         ds.createDimension("lat", len(LAT))
         ds.createDimension("lon", len(LON))
         ds.createVariable("lat", "f8", ("lat",))[:] = LAT
-        ds.createVariable("lon", "f8", ("lon",))[:] = LON
+        lon = ds.createVariable("lon", "f8", ("lon",))
+        lon[:] = LON
+        lon.valid_min, lon.valid_max = 0.0, 359.5  # as in FES2022b
+        ds.createDimension("nv", 2)
+        bnds = ds.createVariable("lon_bnds", "f4", ("lon", "nv"))
+        bnds[:] = np.stack([LON - 0.25, LON + 0.25], axis=1)
         for name in names:
             var = ds.createVariable(name, "f4", ("lat", "lon"), fill_value=FILL)
             var.units = "cm" if name in ("amplitude", "Ua", "Va") else "degrees"
@@ -243,7 +248,8 @@ def test_writes_cropped_files(repo, server):
     }
     lon, lat, amp, attrs, title = read(files["M2"]["h"], "amplitude")
     # Box + 1 degree margin, in 0-360: lon 203-217, lat 53-62.7; the 0.5 degree grid points inside.
-    assert lon[0] == 203.0 and lon[-1] == 217.0
+    # In the box's convention (GULF is -180-180): 203-217 E written as -157 to -143.
+    assert lon[0] == -157.0 and lon[-1] == -143.0
     assert lat[0] == 53.0 and lat[-1] == 62.5
     assert attrs["units"] == "cm" and attrs["_FillValue"] == pytest.approx(FILL)
     assert title.startswith("fake FES")
@@ -253,7 +259,7 @@ def test_writes_cropped_files(repo, server):
         lzma.decompress(server["files"][f"{at.HEIGHTS_DIR}/m2_fes2022.nc.xz"])
     )
     _, _, full, _, _ = read(src, "amplitude")
-    i0, j0 = int(np.argmax(LON == 203.0)), int(np.argmax(LAT == 53.0))
+    i0, j0 = int(np.argmax(LON == 203.0)), int(np.argmax(LAT == 53.0))  # -157 E
     np.testing.assert_array_equal(amp, full[j0 : j0 + len(lat), i0 : i0 + len(lon)])
     _, _, ug, _, _ = read(files["K1"]["u"], "Ug")
     assert ug.shape == amp.shape
@@ -267,6 +273,25 @@ def test_out_has_normal_permissions(repo, server):
     finally:
         os.umask(old)
     assert oct((repo / "tides").stat().st_mode & 0o777) == "0o755"
+
+
+def test_lon_written_in_box_convention(repo, server):
+    """pytools wraps longitudes only for global data, so lon must match the grid's convention."""
+    a = run(repo, "a", box=GULF)
+    b = run(repo, "b", box=(204.0, 216.0, 54.0, 61.7))
+    with netCDF4.Dataset(a["M2"]["h"]) as ds:
+        assert ds["lon"][0] == -157.0 and ds["lon"][-1] == -143.0
+        assert (ds["lon"].valid_min, ds["lon"].valid_max) == (-180.0, 180.0)
+        assert list(ds["lon_bnds"][0]) == [-157.25, -156.75]
+    with netCDF4.Dataset(b["M2"]["u"]) as ds:
+        assert ds["lon"][0] == 203.0 and ds["lon"][-1] == 217.0
+        assert (ds["lon"].valid_min, ds["lon"].valid_max) == (0.0, 360.0)
+
+
+def test_refuses_negative_box_across_180(repo, server):
+    with pytest.raises(ValueError, match="crosses 180"):
+        run(repo, box=(-190.0, -170.0, 50.0, 60.0))
+    assert not (repo / "tides").exists()
 
 
 def test_box_conventions_agree(repo, server):

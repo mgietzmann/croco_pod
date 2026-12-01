@@ -92,8 +92,12 @@ can't help here: the FES files are `.xz`-compressed, so they can't be subset on 
   model-independent and large (4.4 GB of currents before any wave is used).
 - Chose streaming each tarball once and extracting only the wanted members over unpacking all 34 waves
   because the unpacked tarballs would take tens of GB for nothing.
-- Chose keeping the source variables, attributes, units and longitude convention (0–360) unchanged over
-  converting them because pytools' reader is written for the source format; the tool only crops.
+- Chose keeping the source variables, attributes and units unchanged over converting them because
+  pytools' reader is written for the source format and converts units itself (`units` attribute).
+- Chose writing `lon` (and `lon_bnds`) in the box's longitude convention over the source's 0–360
+  because pytools wraps longitudes only for global datasets (`tides_tools.py` 638–672): a regional
+  file in 0–360 under a −180–180 grid stops `make_tides.py` with "data does not cover the entire grid"
+  (found 2026-12-01). A box with a negative west edge gets −180–180; otherwise 0–360.
 - Chose refusing a box that crosses the source's longitude seam (0°/360°) over stitching because no
   model here crosses Greenwich.
 - Chose taking the box from a CROCO grid file (`--grid`) as well as numbers (`--box`) because the grid is
@@ -160,8 +164,10 @@ Tarball members are `eastward_velocity/<wave>.nc` / `northward_velocity/<wave>.n
    Currents: stream each tarball once (`tarfile` mode `r|xz`), extracting only the wanted members
    (matched by base name, ignoring case) to temporary files, and crop them.
 5. Crop: keep every variable and attribute, and slice only the `lon`/`lat` index ranges that cover the
-   box plus margin (box longitudes are converted to the source's 0–360). Write to a temporary folder,
-   then move into `out` once every wave is done.
+   box plus margin (box longitudes are converted to the source's 0–360). Then rewrite `lon`,
+   `lon_bnds` and `lon`'s `valid_min`/`valid_max` in the box's convention (see Decisions); refuse if
+   `lon` is then not increasing (a −180–180 box across 180°: give it in 0–360). Write to a temporary
+   folder, then move into `out` once every wave is done.
 6. Never print or log the username or password. curl's error output is passed on only after the netrc
    path is removed from it.
 
@@ -212,6 +218,7 @@ their service from unit tests): an autouse fixture makes the real curl call fail
 use a fake server built from small synthetic FES-like `.nc.xz` and `.tar.xz` files, and the test of the
 curl call itself fakes `subprocess.run`. The real server was checked by hand once (2026-12-01: login,
 `HEAD` sizes, 1.06 MB/s). Cases: secrets file missing or not ignored by git; unknown wave; box crossing 0°; box from a grid file vs numbers, both
-conventions; crop keeps variables and attributes; cache reused (fake not called twice); wrong checksum
+conventions; `lon` written in the box's convention, a negative box across 180° refused; crop keeps
+variables and attributes; cache reused (fake not called twice); wrong checksum
 leaves `out` and the cache's final names untouched; missing tarball member; the password appears in no
 output, exception or command-line argument.

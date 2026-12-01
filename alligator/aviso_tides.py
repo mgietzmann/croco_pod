@@ -264,8 +264,36 @@ def _has_data(ds: xr.Dataset) -> bool:
     return False
 
 
+def _to_box_lon(sub: xr.Dataset, box_west: float, name: str) -> xr.Dataset:
+    """lon and lon_bnds in the box's convention: -180-180 if the box's west edge is negative, else
+    0-360. pytools wraps longitudes only for global datasets (design doc, Decisions)."""
+    if box_west < 0:
+        convert, lo, hi = (lambda x: (x + 180.0) % 360.0 - 180.0), -180.0, 180.0
+    else:
+        convert, lo, hi = (lambda x: x % 360.0), 0.0, 360.0
+    lon = sub["lon"]
+    new = convert(lon.values).astype(lon.dtype)
+    if len(new) > 1 and not np.all(np.diff(new) > 0):
+        raise ValueError(
+            f"{name}: the box crosses 180 degrees; give it in 0-360 longitudes"
+        )
+    attrs = dict(lon.attrs)
+    if "valid_min" in attrs or "valid_max" in attrs:
+        attrs["valid_min"], attrs["valid_max"] = lo, hi
+    sub = sub.assign_coords(lon=("lon", new, attrs))
+    if "lon_bnds" in sub:
+        bnds = sub["lon_bnds"]
+        sub["lon_bnds"] = (
+            bnds.dims,
+            convert(bnds.values).astype(bnds.dtype),
+            bnds.attrs,
+        )
+    return sub
+
+
 def _crop(src: Path, dst: Path, box: Box) -> None:
-    """Write src cut to the box: every variable and attribute kept, only lat/lon sliced."""
+    """Write src cut to the box: every variable and attribute kept, lat/lon sliced, lon in the
+    box's convention."""
     west, east, south, north = box
     with xr.open_dataset(src, decode_cf=False, mask_and_scale=False) as ds:
         if not {"lat", "lon"} <= set(ds.dims):
@@ -281,7 +309,7 @@ def _crop(src: Path, dst: Path, box: Box) -> None:
         sub = ds.isel(lon=slice(i[0], i[-1] + 1), lat=slice(j[0], j[-1] + 1)).load()
     if not _has_data(sub):
         raise ValueError(f"{src.name}: no valid value inside the box {box}")
-    sub.to_netcdf(dst)
+    _to_box_lon(sub, box[0], src.name).to_netcdf(dst)
 
 
 def _write_heights(cache: Path, work: Path, stage: Path, waves, box: Box) -> None:
@@ -342,7 +370,7 @@ def _write_sources(stage: Path, entries: dict, waves, box: Box, margin: float) -
         f"lat {south:.4f} to {north:.4f}\n"
         f"- Heights `{OUT_DIRS['h']}/`: FES2022b `ocean_tide_extrapolated`; currents "
         f"`{OUT_DIRS['u']}/`, `{OUT_DIRS['v']}/`: FES2014a. Values, units and attributes "
-        f"as in the source.\n"
+        f"as in the source; `lon` in the box's convention.\n"
         f"- Server: {BASE_URL}\n\n"
         f"| Remote file | Bytes | SHA-256 | Downloaded |\n|---|---|---|---|\n{rows}\n"
     )
