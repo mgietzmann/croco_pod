@@ -47,6 +47,13 @@ can be debugged and its effect seen:
   Each step is its own run, with outputs agreed before it runs (see "Before a run") and compared against
   the previous step.
 
+### Guides
+
+Step-by-step guides for the steps above, in `guides/`. Read the one for a step before starting it.
+
+- `guides/bathymetry.md`: the bathymetry product for a region (sources, stitching, datum, spot-check
+  figures) and a model grid at one resolution, tested at rest. Built from one case so far.
+
 ## Talking with the user
 
 - Run the simulations and report what was agreed. Don't guess what the user is trying to work out, and
@@ -87,6 +94,43 @@ Each entry: what we ran, what went wrong, why, how we ended up running it.
   croco.in are ignored.
 - Ran it with: set run length and output interval through start_date / end_date and output_time_steps,
   and check the "Ntimes from date_start" line in run.log.
+
+### make_grid.py's smoothing lifts negative depths to +0.15 m
+
+- Ran: croco_pytools make_grid.py for the gulf grid with hmin −5 m, so the Cook Inlet flats could dry
+  (WET_DRY).
+- Went wrong: after smoothing, every depth below 0 came out as about +0.15 m: the flats would never
+  dry. On a toy strip, −3 and −1.5 m both became +0.15 m.
+- Why: lsmooth smooths log(h/hmin), which has no meaning for h ≤ 0, so negative depths do not survive it.
+- Ran it with: make_grid.py's own pieces, smoothing h + 10 m and taking the 10 m off afterwards
+  (sims/gulf/00_grid_rest/build_grid.py): the toy strip kept −1.5, −1.5 m; the gulf grid kept 84 wet
+  cells above mean sea level.
+
+### Cap land heights before averaging bathymetry onto a coarse grid
+
+- Ran: the gulf 4 km grid from ~48 m bathymetry that includes land heights (ETOPO).
+- Went wrong: Knik Arm and most Prince William Sound fjords came out as land.
+- Why: each 4 km cell averages everything inside it. A fjord 1–2 km wide between mountains hundreds of
+  metres high averages to land.
+- Ran it with: land capped at +20 m before averaging. Knik Arm came back (1 cell wide) and the
+  fjords stayed water.
+
+### auxiliary_history_fields: the flag order is read_inp.F's, not the header's
+
+- Ran: gulf 00a with flags set under the stock croco.in header line.
+- Went wrong: the history file got different fields from the ones intended.
+- Why: the header line in croco.in does not match the order read_inp.F reads the flags in.
+- Ran it with: the order from read_inp.F (rho Omega W Akv Akt Aks bvf Visc3d Diff3d HBL HBBL Bostr
+  Bustr Bvstr Wstr …), written into our croco.in header so it stays right.
+
+### CROCO history files: _FillValue = 0, dry cells ±999
+
+- Ran: reading gulf 00a/00b history with netCDF4/xarray defaults.
+- Went wrong: real zeros (e.g. zeta and velocities at rest) came back masked.
+- Why: the history variables carry _FillValue = 0, so the reader treats every exact 0 as missing.
+  Dry cells are written as ±999.
+- Ran it with: reading unmasked (netCDF4 set_auto_mask(False), xarray mask_and_scale=False) and
+  masking with mask_rho and the ±999 dry values by hand.
 
 ## How this skill grows
 

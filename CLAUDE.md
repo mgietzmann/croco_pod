@@ -113,6 +113,8 @@ enable MPI in the BASIN block, set NTIMES 100, compile, run on 4 ranks → expec
   Python 3.12. The Dockerfile builds `toolsf` with the same steps and F77 flags through f2py's meson
   backend instead; output was bit-identical to the old build.
 - **Non-root**: everything runs as user `croco` (UID 1000) because `mpirun` refuses root.
+- **`NC4PAR` off**: apt's netCDF has no parallel I/O (`nc-config --has-parallel4` = no); stock
+  configs that `# define NC4PAR` under MPI must undef it.
 
 ## Things that don't persist
 
