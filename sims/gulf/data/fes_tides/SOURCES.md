@@ -4,7 +4,7 @@ Written by `croco-aviso-tides` (alligator, croco-pod 0.1.0) on 2026-12-01. Desig
 
 - Waves: M2 S2 N2 K2 K1 O1 P1 Q1
 - Box incl. margin 1.0°: lon -157.0345 to -142.9655, lat 52.9820 to 62.7180
-- Heights `fes2022b_h/`: FES2022b `ocean_tide_extrapolated`; currents `fes2014a_u/`, `fes2014a_v/`: FES2014a. Values, units and attributes as in the source.
+- Heights `fes2022b_h/`: FES2022b `ocean_tide_extrapolated`; currents `fes2014a_u/`, `fes2014a_v/`: FES2014a. Values, units and attributes as in the source; `lon` in the box's convention.
 - Server: https://tds-odatis.aviso.altimetry.fr/thredds/fileServer/dataset-auxiliary-fes-tide-model
 
 | Remote file | Bytes | SHA-256 | Downloaded |
