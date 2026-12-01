@@ -1,6 +1,6 @@
 # aviso_tides
 
-**Status:** under implementation
+**Status:** implemented
 
 ## Table of Contents
 

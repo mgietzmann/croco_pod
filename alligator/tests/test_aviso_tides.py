@@ -260,6 +260,15 @@ def test_writes_cropped_files(repo, server):
     assert "m2_fes2022.nc.xz" in (out / "SOURCES.md").read_text()
 
 
+def test_out_has_normal_permissions(repo, server):
+    old = os.umask(0o022)
+    try:
+        run(repo)
+    finally:
+        os.umask(old)
+    assert oct((repo / "tides").stat().st_mode & 0o777) == "0o755"
+
+
 def test_box_conventions_agree(repo, server):
     a = run(repo, "a", box=GULF)
     b = run(repo, "b", box=(204.0, 216.0, 54.0, 61.7))

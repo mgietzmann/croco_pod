@@ -394,6 +394,11 @@ def fetch(
 
     out.parent.mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix=f".{out.name}-", dir=out.parent))
+    umask = os.umask(0)
+    os.umask(umask)
+    stage.chmod(
+        0o777 & ~umask
+    )  # mkdtemp makes it 0700; give `out` a normal folder's mode
     try:
         for sub in OUT_DIRS.values():
             (stage / sub).mkdir()
