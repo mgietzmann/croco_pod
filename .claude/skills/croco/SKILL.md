@@ -46,6 +46,10 @@ can be debugged and its effect seen:
 - All steps live as subfolders of one folder for the model being built (e.g. `sims/<model>/<nn>_<step>/`).
   Each step is its own run, with outputs agreed before it runs (see "Before a run") and compared against
   the previous step.
+- Input data shared by the steps (and by other models of the same area) lives at the repository root in
+  `data/<kind>/<region>/`: `bathymetry`, `tides`, `ocean`, later e.g. `atmosphere`, `rivers`. Each folder
+  has a NOTES.md (what, from where, how to rebuild) and its download/build scripts; git tracks only
+  `.md` and `.py`, everything else is rebuilt by the scripts.
 
 ### Guides
 

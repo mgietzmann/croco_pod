@@ -1,12 +1,12 @@
-"""Stitch the downloaded bathymetry sources into one lon/lat grid: gulf_bathy.nc.
+"""Stitch the downloaded bathymetry sources into one lon/lat grid: bathy.nc.
 
-Steps (details in METHODS.md):
+Steps (details in NOTES.md):
 1. Warp every source onto one regular lon/lat grid (sources.py: GRID_BOX, DLON, DLAT).
 2. Convert to elevation (m, positive up; ocean negative), the convention make_grid.py's
    "gebco" reader expects.
 3. Start from ETOPO (covers everything) and lay each higher-priority source on top. The new
    source is used unchanged; the layer below is bent to meet it at the seam (seam_correction).
-4. Write gulf_bathy.nc, figures/ and stitch_report.txt (source mismatch and seam slope checks).
+4. Write bathy.nc, figures/ and report.txt (source mismatch and seam slope checks).
 
 Needs raw/ filled by fetch.py. Usage: python stitch.py
 """
@@ -275,9 +275,9 @@ def write_netcdf(elev, state, grid: Grid):
         attrs={
             "title": "Gulf of Alaska shelf + Cook Inlet stitched bathymetry",
             "sources": "; ".join(layer["label"] for layer in LAYERS),
-            "method": "see METHODS.md next to stitch.py",
+            "method": "see NOTES.md next to stitch.py",
             "vertical_datum": "mean sea level: ETOPO EGM2008 as is; Zimmermann MLLW depths moved "
-            "down by msl_minus_mllw (see METHODS.md)",
+            "down by msl_minus_mllw (see NOTES.md)",
         },
     )
     enc = {v: {"zlib": True, "complevel": 4, "chunksizes": (512, 512)} for v in ds.data_vars}
@@ -387,7 +387,7 @@ def main() -> None:
     elev, state = stitch(grid)
     write_netcdf(elev, state, grid)
     report = "\n".join(state["report"]) + "\n"
-    (HERE / "stitch_report.txt").write_text(report)
+    (HERE / "report.txt").write_text(report)
     print(report)
     make_figures(elev, state, grid)
 

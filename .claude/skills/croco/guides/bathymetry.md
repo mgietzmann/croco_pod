@@ -19,6 +19,7 @@ data/bathymetry/<region>/
 ├── sources.py        # every setting: extent, grid, priorities, seam widths, URLs
 ├── fetch.py          # download into raw/
 ├── stitch.py         # raw/ -> bathy.nc, figures/, report.txt
+├── <datum>.py        # vertical datum offset to MSL, if a source needs one (1.6); stitch.py uses it
 ├── raw/              # downloads (git-ignored)
 ├── bathy.nc          # the product (git-ignored, rebuilt by the scripts)
 └── figures/          # spot-check figures (git-ignored, rebuilt)

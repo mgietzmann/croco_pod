@@ -17,7 +17,8 @@ data/tides/<region>/
 ├── SOURCES.md         # remote files, sizes, checksums (written by croco-aviso-tides)
 ├── <atlas>_h/<wave>.nc
 ├── <atlas>_u/<wave>.nc
-└── <atlas>_v/<wave>.nc
+├── <atlas>_v/<wave>.nc
+└── logs/              # download and crop logs (git-ignored)
 ```
 
 Git tracks only `*.md`: the `.nc` files come back with one command. Global downloads go to
@@ -41,9 +42,10 @@ FES (AVISO+) is the default here: `croco-aviso-tides` downloads and crops it.
 
 ### 1.2 Download
 
-- `croco-aviso-tides --grid <croco_grd.nc>` (credentials in `~/.netrc`; see its spec in
-  `alligator/design/aviso_tides.md`). HTTPS (THREDDS) is much faster than SFTP. It resumes broken
-  downloads and checks size and SHA-256.
+- `croco-aviso-tides --grid <croco_grd.nc> <out>` (credentials in `.secrets/aviso.env`,
+  git-ignored; see its spec in `alligator/design/aviso_tides.md`). HTTPS (THREDDS) is much faster
+  than SFTP. It resumes broken downloads and checks size and SHA-256.
+- `<out>` must be a new folder: to rebuild, write `data/tides/<region>.new`, compare, then swap it in.
 - Expect hours for the global files (several GB at ~1 MB/s). Run it detached so closing VS Code does
   not stop it.
 - Tests never touch the provider: see `alligator/design/standards/Tests.md`.

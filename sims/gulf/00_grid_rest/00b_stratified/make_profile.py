@@ -18,7 +18,7 @@ import numpy as np
 import xarray as xr
 
 HERE = Path(__file__).resolve().parent
-RAW = HERE.parents[1] / "data" / "raw" / "glorys"
+RAW = HERE.parents[3] / "data" / "ocean" / "gulf_of_alaska" / "raw" / "glorys"
 BOX = {"west": -156.0, "east": -144.0, "south": 54.0, "north": 61.7}
 DEEP = 1000.0  # m: "deep columns" have water below this
 

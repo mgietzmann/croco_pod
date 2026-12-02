@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RAW = HERE / "raw"
 FIGURES = HERE / "figures"
-OUTPUT = HERE / "gulf_bathy.nc"
+OUTPUT = HERE / "bathy.nc"
 
 # Model box (degrees): plain lon/lat, no rotation. South edge 54.0N puts >= ~0.6 deg of water
 # deeper than 4000 m along the whole south edge (4000 m is reached at 54.61N at 156W); north

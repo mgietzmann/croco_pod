@@ -4,7 +4,7 @@
 2. max vertical Courant |omega| dt / Hz per hour, and where;
 3. wet/dry: dry area in Cook Inlet per hour (dry cells are written as +-999);
 4. boundary: max |ubar| within 10 cells of each open edge per hour, and where;
-5. sea level at points vs FES (the 8 waves of ../../data/fes_tides summed with utide's astronomical
+5. sea level at points vs FES (the 8 waves of data/tides/gulf_of_alaska (repo root) summed with utide's astronomical
    arguments and nodal corrections), compared after the 1-day tide ramp. A point next to an open edge
    checks the prediction itself: it should match closely, since the edge is forced with FES;
 6. movie: sea level and depth-mean speed, hourly.
@@ -33,7 +33,7 @@ from utide.harmonics import FUV
 SCRIPT = Path(__file__).resolve().parent
 HERE = (SCRIPT / sys.argv[1]).resolve() if len(sys.argv) > 1 else SCRIPT
 GRID = SCRIPT.parents[1] / "00_grid_rest" / "croco_grd.nc"
-FES = SCRIPT.parents[1] / "data" / "fes_tides" / "fes2022b_h"
+FES = SCRIPT.parents[3] / "data" / "tides" / "gulf_of_alaska" / "fes2022b_h"
 WAVES = ("M2", "S2", "N2", "K2", "K1", "O1", "P1", "Q1")
 ORIGIN = datetime.datetime(1900, 1, 1)
 SKIP_DAYS = 1.5  # tide ramp is tanh(days): 0.91 at day 1.5

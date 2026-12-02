@@ -4,7 +4,7 @@ First step of the gulf model: the grid and bathymetry with nothing forcing it. T
 move. Whatever does move is an error of the grid or numerics (mostly the pressure-gradient error of
 sigma coordinates over steep slopes), and it sets the noise floor for every later step.
 
-Bathymetry: `../data/gulf_bathy.nc` (MSL, ~48 m; see `../data/METHODS.md`). Case key: COASTAL.
+Bathymetry: `data/bathymetry/gulf_of_alaska/bathy.nc` at the repo root (MSL, ~48 m; see `NOTES.md` there). Case key: COASTAL.
 
 ## Decided (2026-11-30)
 
@@ -98,7 +98,7 @@ in the COASTAL block) as its own step. It forces splines vertical advection for 
 ## 00b setup and results (`00b_stratified/`)
 
 - Start: one horizontally uniform T/S profile at rest, so any current is model error. Profile:
-  GLORYS12 monthly mean 2022-08 (`../data/fetch_glorys.py`, dataset
+  GLORYS12 monthly mean 2022-08 (`data/ocean/gulf_of_alaska/fetch_glorys.py` at the repo root, dataset
   `cmems_mod_glo_phy_my_0.083deg_P1M-m`), area average (cos lat weighted) over all water in the box
   (`make_profile.py` → `profile_2022-08.csv/.png`): 12.9 °C / 31.44 at the surface, thermocline
   15–50 m, 3.0 °C at 900 m, 1.15 °C at 4000 m; S to 34.68. Data to 5275 m, held constant below.

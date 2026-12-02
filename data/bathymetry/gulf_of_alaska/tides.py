@@ -1,7 +1,7 @@
 """MSL - MLLW over the grid box, from NOAA CO-OPS tide stations, to move the Zimmermann grids
 (depths below MLLW) onto mean sea level, which is what CROCO's h is measured from.
 
-Method (details in METHODS.md):
+Method (details in NOTES.md):
 1. MSL - MLLW at every station with both datums (raw/tides/datums/, fetched by fetch.py).
 2. A ~1 km water mask from ETOPO (a block counts as water if any of its ETOPO cells is wet, so
    narrow arms stay connected).

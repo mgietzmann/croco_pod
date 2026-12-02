@@ -1,7 +1,7 @@
 """Build croco_grd.nc for the gulf model from grid.ini, using croco_pytools' own pieces.
 
 Same steps as make_grid.py except the smoothing:
-1. grid (create_grid); raw depth hraw: weighted average of ../data/gulf_bathy.nc over each cell
+1. grid (create_grid); raw depth hraw: weighted average of data/bathymetry/gulf_of_alaska/bathy.nc (repo root) over each cell
    with radius interp_rad (compute_hraw, as in GetTopo.topo), land capped at LAND_CAP first;
 2. land mask from the bathymetry (GetMask.mask, hmin <= 0 branch: land where hraw <= hmin), then
    keep only water connected to the main water body (single_connect);

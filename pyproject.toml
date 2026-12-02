@@ -54,7 +54,7 @@ dependencies = [
     "ninja",
     # editor
     "fortls",
-    # reading bathymetry rasters (ESRI grids, GeoTIFF) for sims/gulf/data
+    # reading bathymetry rasters (ESRI grids, GeoTIFF) for data/bathymetry/
     "rasterio>=1.5.2",
     # reading PDFs (papers, tech memos); cryptography decrypts restricted PDFs
     "pypdf>=7.2.0",

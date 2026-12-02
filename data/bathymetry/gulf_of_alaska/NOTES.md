@@ -1,4 +1,4 @@
-# Gulf bathymetry: methods
+# Gulf of Alaska bathymetry
 
 One bathymetry grid for the gulf model box, 156–144W, 54.0–61.7N: the shelf including Cook Inlet, the
 slope, and abyssal plain all along the south edge.
@@ -6,7 +6,7 @@ It is made from three high-resolution NOAA compilations, with gaps filled from a
 
 ```sh
 python fetch.py    # download + unpack into raw/ (rerun-safe, checksums verified)
-python stitch.py   # -> gulf_bathy.nc, figures/, stitch_report.txt
+python stitch.py   # -> bathy.nc, figures/, report.txt
 ```
 
 Needs `rasterio`, which brings GDAL to read the ESRI grids. All settings (box, grid, seam widths,
@@ -39,7 +39,7 @@ ETOPO was picked over GEBCO because NCEI serves it as tiles a script can downloa
 | `raw/wgoa/` | 200.8 MB zip (whole supplement) + 69.5 MB inner zip + GeoTIFF (~200 MB, est.) |
 | `raw/etopo/` | 4 GeoTIFF tiles, ~86 MB |
 | `raw/manifest.json` | size + SHA-256 of every download, checked on rerun |
-| `gulf_bathy.nc` | 289 M cells, 983 MB compressed |
+| `bathy.nc` | 289 M cells, 983 MB compressed |
 
 ## Stitching (`stitch.py`)
 
@@ -68,13 +68,13 @@ ETOPO was picked over GEBCO because NCEI serves it as tiles a script can downloa
      `D·π/(2·15 km)` in the lower layer (0.26 % for a 25 m mismatch). Land is never changed.
    - Tested on a synthetic case (25 m offset + 3 m noise): step 25.1 m → 0.0 m. Not yet tested on the real
      data.
-6. **Output** `gulf_bathy.nc`:
+6. **Output** `bathy.nc`:
    - `lon`, `lat`, `elevation` (m, up). Names match the `"gebco"` reader in
      `$PYTOOLS_DIR/prepro/readers.jsonc`, so `make_grid.py` reads it directly.
    - `source`: which layer each cell came from.
    - `seam_correction`: how much the lower layer was bent (m).
    - No smoothing here: `make_grid.py` smooths for the model grid.
-7. **Checks** (`stitch_report.txt`, `figures/`):
+7. **Checks** (`report.txt`, `figures/`):
    - Mismatch at each seam (median, 5–95 %) and over the whole overlap.
    - **Seam slope check:** slope median and p99 within 500 m of each open-water seam, for a naive overlay
      and for the bent result, next to the same numbers 3–10 km inside and outside the seam. Pass = the bent
@@ -101,7 +101,7 @@ ETOPO was picked over GEBCO because NCEI serves it as tiles a script can downloa
     Arm). Spread with inverse-distance² weighting, distance measured through water on a ~1 km grid,
     so it doesn't reach across the Kenai Peninsula or Kodiak. No stations offshore: there the value
     is an average of distant stations (~2 m), unmeasured. Saved as `msl_minus_mllw` in
-    `gulf_bathy.nc`; map in `figures/msl_minus_mllw.png`.
+    `bathy.nc`; map in `figures/msl_minus_mllw.png`.
   - Check: near Anchorage the highest Cook Inlet cells (the MHW shoreline) now sit at +4.05 m; NOAA
     Anchorage MHW − MSL is 3.65 m. Before the correction they were ~+9 m above the zero level.
   - Zimmermann minus ETOPO over the overlap went from about −0.5 m to −2.0 (WGOA), −2.4 (CGOA) and

@@ -6,9 +6,9 @@ pytools reads the grid from the folder it writes to).
 
 ## Tide forcing file (2026-12-01)
 
-- Data: `../data/fes_tides/` from `croco-aviso-tides --grid ../00_grid_rest/croco_grd.nc` (grid + 1°):
+- Data: `data/tides/gulf_of_alaska/` (repo root) from `croco-aviso-tides --grid ../00_grid_rest/croco_grd.nc` (grid + 1°):
   FES2022b heights (`ocean_tide_extrapolated`, 1/30°) + FES2014a currents (1/16°), 8 waves
-  M2 S2 N2 K2 K1 O1 P1 Q1. Remote files and checksums in `../data/fes_tides/SOURCES.md`.
+  M2 S2 N2 K2 K1 O1 P1 Q1. Remote files and checksums in `SOURCES.md` there.
 - `tides.ini` → `croco_tide_fes2022.nc` (19.5 MB) with croco_pytools `make_tides.py`:
   currents on, tidal potential included (used only with POT_TIDES, off in stock COASTAL), origin
   1900-01-01. Built for TIDES_MAS (stock COASTAL; pytools `tuto.tide.rst` warning): `use_calendar =
