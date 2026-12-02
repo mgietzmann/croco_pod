@@ -81,7 +81,12 @@ current-arrows movie) and NOAA gauges vs 01b (GLORYS zeta is not relative to MSL
   08-17/18; 145.5W −6.79 vs −6.65 Sv), mostly within ~1 Sv after the first ~10 days (152.5W ends
   1.3 Sv strong). 148W overshoots to −17 Sv by day 5 (GLORYS −12.5) and stays 2–4 Sv stronger all
   month (end −10.6 vs −6.2).
-- East-edge eddy at ~56N 144.3W from day 2 to day 31, not in GLORYS: edge artifact, to investigate.
+- East-edge eddy at ~56N 144.3W from day 2 to day 31, not in GLORYS (`east_edge_eddy.png`): a
+  ring locked to a seamount (h 831 m in ~3900 m water, 5 cells from the east edge, rx0 0.202),
+  ~0.4 m/s and nearly depth-uniform. The seamount already had 0.069 m/s at rest in 00b (1 day) and
+  0.16 m/s in 01b: sigma pressure-gradient error, possibly grown by the GLORYS currents and the edge
+  (not separated). **Accepted (user, 2026-12-03): far from the area of interest; stayed locked all
+  month.** Relevant again for lee waves over steep topography: run an at-rest test there first.
 - Depth-mean KE: peak 2.84e-3 m²/s² at hour 401 (2.3× start), end 2.19e-3 (no runaway). Max vertical
   Courant 0.15. 25 h mean zeta −0.049 → −0.041 m. Edge bands max |ubar|: W 0.29, E 0.37, S 0.15 m/s.
 - Drift vs GLORYS (no surface fluxes yet): surface rms T 0.04 → ~1.0 °C, S 0.11 → ~0.7 by day 31;
