@@ -1,6 +1,6 @@
 # rivers
 
-**Status:** drafted
+**Status:** changed
 
 ## Table of Contents
 
@@ -86,8 +86,16 @@ What CROCO reads (v2.1.3, `get_psource.F`, `get_psource_ts.F`, `read_inp.F`):
   config for rivers GloFAS joins (Knik/Matanuska) over GloFAS's single end.
 - Chose a channel of up to 2 land cells at each source, pointing up the river's GloFAS course, over
   sources on the bare coast because of the skill lesson (plume weaker and thicker on the bare coast).
-- Chose channel cells that touch no water outside the coastal cell's 3 × 3 neighbourhood over free
-  channels because a channel must not join another water body.
+- Chose channel cells that touch no original water outside the coastal cell's 3 × 3 neighbourhood
+  over free channels because a channel must not join another water body; channels of other sources
+  may touch and merge (side-by-side channels of a delta make one wide inlet), over treating them as
+  other water, because that left 18 sources (4 Copper delta cells) without any channel (2026-12-02).
+- Chose reserving every source's own land face (the land cell its face opens from) before any channel
+  is cut over cutting in order of size because otherwise a larger neighbour's channel can take it and
+  the source's face ends between two water cells, adding no water (8 sources in the prototype).
+- Chose holding a series' last value for up to `extend_days` (default 2) past its end, listed as a
+  review item, over requiring full coverage because gauge records often stop a day short of the run
+  (Matanuska temperature ends 2022-08-31; user, 2026-12-02).
 - Chose channel depth = the coastal cell's depth, at least `channel_min_depth` (default 2 m), over
   the land height because a river must not flow into a dry cell.
 - Chose writing a new grid file and a patched initial file over editing the inputs in place because
@@ -137,6 +145,7 @@ share = 0.90
 origin = "1900-01-01"
 channel_cells = 2
 channel_min_depth = 2.0       # m
+extend_days = 2               # hold a gauge series' last value this many days past its end
 
 [[gauge]]                     # replaces GloFAS for the river it matches
 name = "Copper"
@@ -202,7 +211,9 @@ with its `why`.
 ### Behaviour
 
 1. Read and check the config: files exist, `start` < `end`, record dates covered by GloFAS and every
-   gauge series, `share` in (0, 1]. Fail before writing anything.
+   gauge series, `share` in (0, 1]. A series ending (or starting) at most `extend_days` short of the
+   period is held at its last (first) value and listed as a review item; more than that fails. Fail
+   before writing anything.
 2. River ends: every `ldd = 5` cell inside the grid's box with mean flow ≥ 1 m³/s over
    `select_period`; rank by that mean; keep the largest until their sum reaches `share` of the total.
 3. Gauges: for each `[[gauge]]`, take the GloFAS pixel within 2 pixels of the gauge whose upstream
@@ -213,10 +224,14 @@ with its `why`.
 5. Coastal cell: for every other river, the model water cell with land directly N, S, E or W that is
    nearest its end cell. Rivers in the same coastal cell share it; their flows add, temperatures are
    flow-weighted.
-6. Channel: from the coastal cell, up to `channel_cells` land cells, each the 4-neighbour land cell
-   pointing most towards a point ~10 km up the river's GloFAS course (largest-upstream-area inflow);
-   a channel cell may touch no water outside the coastal cell's 3 × 3 and must be ≥ 3 cells from an
-   open edge. Shorter channels are listed.
+6. Channel: first, for every source, reserve its land face: the land cell directly N, S, E or W of
+   its coastal cell that points most up-river. Then, largest source first, cut up to `channel_cells`
+   land cells from the reserved cell onwards (the reserved cell is the first channel cell), each next
+   cell the 4-neighbour land cell pointing most towards a point ~10 km up the river's GloFAS course
+   (largest-upstream-area inflow). A channel cell may not be another source's reserved cell, may touch
+   no original model water outside its coastal cell's 3 × 3, and must be ≥ 3 cells from an open edge;
+   it may touch or join other sources' channels. The land cell beyond each channel's head is kept
+   land (it carries the face). Shorter channels are listed; a source with no valid face stops the run.
 7. Source face: the face between the channel's head cell and the land cell beyond it on the channel's
    line (`Dsrc`, `Isrc`, `Jsrc`), `qbardir` pointing into the channel; with no channel, the face
    between the coastal cell and its land neighbour towards the river.
@@ -269,7 +284,9 @@ discharge and upstream area consistent with it, a 6 × 8 model grid. Expected va
 - gauge match by area; two gauges on one end cell add; a 20 % area mismatch stops;
 - delta split evenly; mouths replace the joined river;
 - coastal cell needs edge contact (a diagonal-only cell is not coastal);
-- channel: points up-river, never touches other water, stops ≥ 3 cells from an open edge;
+- channel: points up-river, never touches other original water, stops ≥ 3 cells from an open edge;
+  side-by-side sources (a delta row) each keep a channel and a land→water face, channels may merge;
+- series ending 1–2 days early are held (review item); 3 days early fails;
 - source face indices and `qbardir` for channels going N, S, E, W;
 - temperature: own gauge, glacial, non-glacial;
 - times: GloFAS end-of-day stamp → noon; interpolation;
