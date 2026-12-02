@@ -73,3 +73,34 @@ GNIS mouth points: `copper_delta_candidates.png/.geojson` (GNIS file in
 Temperature and glacier views: `rivers_temps.png`, `rivers_glacier.png`; `temp_C`, `temp_from`,
 `glacier_pct` in the CSV and GeoJSON. Glacier fraction of the sources: Prince William Sound and outer
 Kenai coast 40–90 %, Copper 22 %, west Cook Inlet 10–30 %, Kodiak / Alaska Peninsula 0–10 %.
+
+## 04a setup (2026-12-02)
+
+`04a_rivers/` = 03a + `PSOURCE`, `PSOURCE_NCFILE` (stock `PSOURCE_NCFILE_TS`), `Msrc` 30 → 150
+(param.h), grid / initial / runoff from `croco-rivers` (`sources_2022-08c/`), psource block from its
+`croco_in_psource.txt`. Check: `check_sources.py RUN_DIR BASE_DIR [SOURCES_DIR]` (per-source
+freshening, freshwater budget vs the inflow, dry coastal cells and head sea level, salinity maps).
+
+1-day runs (2022-08-01, 6 ranks, ~3m50s, `MAIN: DONE` each):
+- `test1d` (`sources_2022-08`): face signs right (big sources' heads go fresh: Susitna 13 → 0, Knik
+  12 → 0.3, Copper 16–22 → 1–3). But 28 sources (6,321 m³/s) enter at coastal cells that dry part of
+  the tide; the Copper's 8 (h −3 to −4.6 m) were wet 0–4 of 24 h and the river ponded 3.4–3.9 m above
+  MSL behind them. Also: the initial sea level of a dry flat is pinned at its mud surface (4.2 m at
+  the Copper) and the channels copied it.
+- Decision (user): option A, carve: `croco-rivers` Behaviour 6a (`wet_reference` = 03a's hourly
+  surface file, 10 days): a source whose coastal cell dries is cut through to the nearest always-wet
+  cell ≥ `channel_min_depth` deep, deepened to that cell's depth; carved cells take that cell's
+  initial values.
+- `test1d_b` (`sources_2022-08b`, without the depth rule): Copper fixed, but the Knik's coastal cell
+  (h −1.71, wet in 03a only as a perched pond) dried once a neighbour was carved into it → the
+  ≥ `channel_min_depth` rule; then the Knik had no deep water within 6 cells.
+- Upper Knik Arm (`knik_bathy.png`, `knik_bathy.py`): 15 cells (60 km) of 0.1–3.8 m above-MSL "flats"
+  in the model, where the 46 m source bathymetry has a 10–60 m deep channel. Cause: `hraw` is the
+  4 km cell average with land capped at +20 m (`00_grid_rest/build_grid.py`); the arm is 2–5 km wide,
+  so each cell averages channel, flats and banks. Smoothing is not it (h ≈ hraw).
+  Decision (user): carve it (`carve_max_cells = 16`): "the channel is what we want here".
+- `test1d_c` (`sources_2022-08c`: 41 sources carved, upper Knik Arm to 5.42 m): every coastal cell wet
+  all day; Knik head 13.7 → 0.7, coast 17.0 → 2.2; freshwater budget 0.51 / 0.56 km³ (0.91). Tide
+  range over the day at Anchorage's cell (on the carve) 0.96 m (03a) → 2.46 m; Nikiski 3.71 vs 3.85,
+  Seldovia 3.19 vs 3.13 m (unchanged). Upper Cook Inlet's tide is likely too small in all runs so far
+  (not checked against Anchorage's observed range): same grid averaging, a step-00 question.

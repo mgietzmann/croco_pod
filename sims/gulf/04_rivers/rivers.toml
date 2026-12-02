@@ -13,6 +13,8 @@ origin = "1900-01-01"
 channel_cells = 2
 channel_min_depth = 2.0       # m
 extend_days = 2               # hold a gauge series' last value this many days past its end
+wet_reference = "../03_atmosphere/03a_atmosphere/croco_surf.nc"   # hourly zeta, 10 days: carve coasts that dry (Behaviour 6a)
+carve_max_cells = 16           # upper Knik Arm: 15 cells of 4 km flats to deep water (user, 2026-12-02: carve the channel; knik_bathy.png)
 
 # USGS gauges replacing GloFAS for the river each matches (NOTES.md decision 1).
 # Knik and Matanuska match the same GloFAS end cell (added); the mouths override below splits them.

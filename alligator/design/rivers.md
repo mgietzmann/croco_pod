@@ -146,6 +146,8 @@ origin = "1900-01-01"
 channel_cells = 2
 channel_min_depth = 2.0       # m
 extend_days = 2               # hold a gauge series' last value this many days past its end
+wet_reference = "../03_atmosphere/03a_atmosphere/croco_surf.nc"   # optional: carve drying coasts
+carve_max_cells = 6           # farthest always-wet cell a carve may reach
 
 [[gauge]]                     # replaces GloFAS for the river it matches
 name = "Copper"
@@ -232,6 +234,17 @@ with its `why`.
    no original model water outside its coastal cell's 3 × 3, and must be ≥ 3 cells from an open edge;
    it may touch or join other sources' channels. The land cell beyond each channel's head is kept
    land (it carries the face). Shorter channels are listed; a source with no valid face stops the run.
+6a. Carve (only with `wet_reference`, a run on the same grid with `zeta` per record; added
+   2026-12-02 after the 1-day gulf run, user: option A): a source whose coastal cell is dry
+   (`zeta` < −900, CROCO's −999 under `WET_DRY`) in any record gets a path cut to the nearest
+   always-wet cell (wet in every record and at least `channel_min_depth` deep: in the gulf the
+   Knik's coastal cell, 1.7 m above mean sea level, stayed wet in 03a as a perched pond and
+   drained once a neighbour was carved towards it): the shortest N/S/E/W path through model water (ties: the deepest wet cell).
+   The coastal cell and the path cells (not the wet cell) are deepened to that cell's depth
+   (≥ `channel_min_depth`; never made shallower); its channel then takes the carved coastal cell's
+   depth. No wet cell within `carve_max_cells` stops the run. Why: on tidal flats the "first water
+   cell" is mud for most of the tide; in the 1-day gulf run the Copper's 8 coastal cells (h −3 to
+   −4.6 m) were wet 0–4 of 24 h and the river ponded 3–4 m above sea level behind them.
 7. Source face: the face between the channel's head cell and the land cell beyond it on the channel's
    line (`Dsrc`, `Isrc`, `Jsrc`), `qbardir` pointing into the channel; with no channel, the face
    between the coastal cell and its land neighbour towards the river.
@@ -249,10 +262,13 @@ with its `why`.
 OUT_DIR/
 ├── croco_runoff.nc          # qbar_time, Qbar, temp_src(_time), salt_src(_time), runoff_name
 ├── croco_in_psource.txt     # the psource_ncfile: block for croco.in
-├── croco_grd_rivers.nc      # grid copy: channel cells wet (mask_rho/u/v/psi), h as Decisions
-├── croco_ini_rivers.nc      # initial copy: new water cells take their coastal cell's values
+├── croco_grd_rivers.nc      # grid copy: channel cells wet (mask_rho/u/v/psi), h carved (6a) + channels
+├── croco_ini_rivers.nc      # initial copy: carved cells take their wet cell's values (sea level:
+│                            #   a dry cell's is pinned at its mud surface), then new water cells
+│                            #   take their coastal cell's
 ├── sources.csv              # per source: flow (mean over select_period), GloFAS flow, names, cells,
-│                            #   channel length, temperature and its origin, glacier %, km end→coast
+│                            #   channel length, temperature and its origin, glacier %, km end→coast,
+│                            #   carved cells and depth
 ├── sources.geojson          # sources, channel cells, GloFAS river ends and courses
 ├── map_sources.png          # whole grid + zooms: sources sized by flow, channels, GloFAS courses
 ├── map_temperature.png      # same views, sources coloured by mean temperature, marker = its origin
@@ -264,7 +280,7 @@ OUT_DIR/
 ### Review maps
 
 Drawn every run (also `--preview`), as the user has been checking them: the whole grid plus every
-`[review] zoom` window; model water and land; channel cells; GloFAS course of each river (last ~10 km)
+`[review] zoom` window; model water and land; channel cells (yellow); carved cells (magenta); GloFAS course of each river (last ~10 km)
 and the line from its end cell to its source; sources as circles with area ∝ mean flow over
 `select_period`. Zoom labels: flow (m³/s), temperature (°C), river ID, for sources ≥ `label_min_flow`;
 overridden sources outlined in a separate colour. `sources.geojson` holds the same for real basemaps
@@ -293,6 +309,11 @@ discharge and upstream area consistent with it, a 6 × 8 model grid. Expected va
 - overrides: each key on the synthetic world (drop, keep, add, flow, temperature, coast, channel,
   delta, mouths, merge_into); unknown ID and contradictory keys stop the run; listed in SOURCES.md;
 - IDs: stable when the share or the period changes;
+- carve: a cell wet throughout but shallower than `channel_min_depth` is not a target;
+- carve: drying coastal cells deepened along the shortest path to the nearest always-wet cell (ties:
+  deepest), never shallower; channels follow the carved depth; carved cells take the wet cell's
+  initial values; none within `carve_max_cells` stops; no `wet_reference` → no carve; a reference on
+  another grid stops;
 - `--preview` writes the maps and tables and no CROCO file;
 - outputs: CROCO variable names and units, grid masks consistent (`mask_u = mask_rho[i]·mask_rho[i+1]`),
   new water cells in the initial file equal their coastal cell; nothing written on failure.

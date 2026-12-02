@@ -40,6 +40,7 @@ EDGE_CELLS = 3  # channel cells stay at least this many cells from an open edge
 FAR_KM = (
     25.0  # end cells farther than this from their coastal cell are listed for review
 )
+DRY_BELOW = -900.0  # CROCO writes sea level in dry cells (WET_DRY) as -999
 FT3_TO_M3 = 0.3048**3
 NO_DATA = -999.0  # USGS values below this are missing (-999999)
 # PCRaster keypad directions (5 = river end); rows go south (latitude descending)
@@ -58,7 +59,7 @@ FOUR = ((0, 1), (0, -1), (1, 0), (-1, 0))
 TOP_KEYS = {
     "grid", "initial", "glofas", "ldd", "uparea", "glacier", "start", "end", "select_period",
     "share", "origin", "channel_cells", "channel_min_depth", "extend_days", "gauge", "temperature", "review",
-    "override",
+    "override", "wet_reference", "carve_max_cells",
 }  # fmt: skip
 REQUIRED = ("grid", "initial", "glofas", "ldd", "uparea", "glacier", "start", "end",
             "select_period", "temperature")  # fmt: skip
@@ -140,6 +141,10 @@ class _Source:
     channel: list[tuple[int, int]] = field(default_factory=list)
     face: tuple[int, int, int, int] = (0, 0, 0, 0)  # Isrc, Jsrc, Dsrc, qbardir
     want: int = 0  # channel length asked for
+    # drying cells deepened, coast first
+    carve: list[tuple[int, int]] = field(default_factory=list)
+    carve_to: tuple[int, int] | None = None  # the always-wet cell the carve reaches
+    carve_depth: float = 0.0
 
     @property
     def main(self) -> _Part:
@@ -202,6 +207,11 @@ def _load_config(path: Path) -> dict:
     cfg.setdefault("extend_days", 2)
     if cfg["extend_days"] < 0:
         raise ValueError("extend_days must be >= 0")
+    if "wet_reference" in cfg:
+        cfg["wet_reference"] = _resolve(base, cfg["wet_reference"])
+    cfg.setdefault("carve_max_cells", 6)
+    if cfg["carve_max_cells"] < 1:
+        raise ValueError("carve_max_cells must be >= 1")
     _load_gauges(cfg, base)
     _load_temperature(cfg, base)
     review = cfg.setdefault("review", {})
@@ -1138,6 +1148,85 @@ def _cut_channels(
     return land.wet
 
 
+def _always_wet(
+    path: Path, mask: np.ndarray, h: np.ndarray, depth: float
+) -> np.ndarray:
+    """Model water cells wet in every record of a reference run's sea level (`zeta`) whose bottom
+    is at least `depth` below mean sea level (a perched pond on a flat is not open water)."""
+    with netCDF4.Dataset(path) as nc:
+        nc.set_auto_mask(False)
+        if "zeta" not in nc.variables:
+            raise ValueError(f"wet_reference {path.name} has no zeta")
+        z = nc["zeta"]
+        if z.ndim != 3 or z.shape[1:] != mask.shape:
+            raise ValueError(
+                f"wet_reference {path.name}: zeta is {z.shape}, grid is {mask.shape}"
+            )
+        wet = mask.copy()
+        for k in range(0, z.shape[0], 48):
+            a = np.asarray(z[k : k + 48], float)
+            wet &= ~((a < DRY_BELOW) | ~np.isfinite(a)).any(axis=0)
+    return wet & (h >= depth)
+
+
+def _nearest_wet(cell, mask: np.ndarray, wet: np.ndarray, h: np.ndarray, most: int):
+    """Shortest N/S/E/W path through model water from `cell` to an always-wet cell (ties: the
+    deepest); returns (path from `cell`, without the wet cell; the wet cell) or None beyond `most`."""
+    ny, nx = mask.shape
+    prev = {cell: None}
+    ring = [cell]
+    for _ in range(most):
+        nxt = []
+        for c in ring:
+            for dj, di in FOUR:
+                y, x = c[0] + dj, c[1] + di
+                if 0 <= y < ny and 0 <= x < nx and mask[y, x] and (y, x) not in prev:
+                    prev[(y, x)] = c
+                    nxt.append((y, x))
+        hits = [c for c in nxt if wet[c]]
+        if hits:
+            target = max(hits, key=lambda c: (h[c], -c[0], -c[1]))
+            path, c = [], prev[target]
+            while c is not None:
+                path.append(c)
+                c = prev[c]
+            return path[::-1], target
+        ring = nxt
+    return None
+
+
+def _carve(sources: list[_Source], cfg: dict, w: _World) -> None:
+    """Behaviour 6a: a source whose coastal cell dries in the reference run gets its coastal cell
+    and the water cells on to the nearest always-wet cell deepened to that cell's depth."""
+    if "wet_reference" not in cfg:
+        return
+    wet = _always_wet(cfg["wet_reference"], w.mask, w.h, cfg["channel_min_depth"])
+    for s in sources:
+        if wet[s.cell]:
+            continue
+        found = _nearest_wet(s.cell, w.mask, wet, w.h, cfg["carve_max_cells"])
+        if found is None:
+            raise ValueError(
+                f"source {s.main.river.id} ({s.main.name}) at {s.cell}: no always-wet cell within "
+                f"{cfg['carve_max_cells']} cells (carve_max_cells) in the wet_reference run"
+            )
+        s.carve, s.carve_to = found
+        s.carve_depth = max(float(w.h[s.carve_to]), cfg["channel_min_depth"])
+
+
+def _depths(sources: list[_Source], cfg: dict, w: _World) -> np.ndarray:
+    """Model depth after carving (never shallower) and channels (coastal cell's depth after
+    carving, >= channel_min_depth), largest source first."""
+    h = w.h.copy()
+    for s in sources:
+        for c in s.carve:
+            h[c] = max(h[c], s.carve_depth)
+    for s in sources:
+        for c in s.channel:
+            h[c] = max(h[s.cell], cfg["channel_min_depth"])
+    return h
+
+
 # --- the build ----------------------------------------------------------------------------
 
 
@@ -1150,6 +1239,7 @@ class _Result:
     kept: list[_River]
     sources: list[_Source]
     wet: np.ndarray
+    h: np.ndarray
     review: list[str]
     summary: dict
 
@@ -1161,6 +1251,10 @@ def _review_items(sources: list[_Source], rivers: list[_River]) -> list[str]:
             if p.km > FAR_KM:
                 items.append(f"end cell far from model water: {p.river.id} ({p.name}) {p.km:.1f} km "
                              f"from its coastal cell {s.cell}")  # fmt: skip
+        if s.carve:
+            items.append(f"carved: source {s.main.river.id} ({s.main.name}) at {s.cell} dries in the "
+                         f"wet_reference run: {len(s.carve)} cell(s) deepened to {s.carve_depth:.2f} m, "
+                         f"to always-wet {s.carve_to}")  # fmt: skip
         if len(s.channel) < s.want:
             items.append(f"short channel: source {s.main.river.id} ({s.main.name}) at {s.cell}: "
                          f"{len(s.channel)} of {s.want} cells")  # fmt: skip
@@ -1185,9 +1279,11 @@ def _compute(cfg: dict) -> _Result:
         p.temp, p.temp_from = _part_temperature(p, own, cfg, w)
     sources = _group(parts, w)
     wet = _cut_channels(sources, cfg, w, coast)
+    _carve(sources, cfg, w)
+    h = _depths(sources, cfg, w)
     everyone = list({r.id: r for r in found + kept}.values())
     review = list(w.held.values()) + _review_items(sources, everyone)
-    return _Result(cfg, w, found, n_cut, kept, sources, wet, review,
+    return _Result(cfg, w, found, n_cut, kept, sources, wet, h, review,
                    _summary(w, found, kept, sources, review))  # fmt: skip
 
 
@@ -1203,6 +1299,7 @@ def _summary(w: _World, found, kept, sources, review) -> dict:
         "flow_glofas_kept": sum(mean(r.glofas) for r in kept),
         "flow_sources": sum(mean(s.flow) for s in sources),
         "short_channels": sum(len(s.channel) < s.want for s in sources),
+        "carved_sources": sum(bool(s.carve) for s in sources),
         "review": review,
     }
 
@@ -1305,15 +1402,11 @@ MASK_DIMS = {"mask_u": ("eta_rho", "xi_u"), "mask_v": ("eta_v", "xi_rho"),
 
 
 def _write_grid(res: _Result, path: Path) -> None:
-    """Grid copy: channel cells wet in every mask, depth = coastal cell's, >= channel_min_depth."""
+    """Grid copy: channel cells wet in every mask; depths after carving and channels (_depths)."""
     shutil.copyfile(res.cfg["grid"], path)
     with netCDF4.Dataset(path, "a") as g:
         g.set_auto_mask(False)
-        h = np.asarray(g["h"][:], float)
-        for s in res.sources:
-            for c in s.channel:
-                h[c] = max(h[s.cell], res.cfg["channel_min_depth"])
-        g["h"][:] = h
+        g["h"][:] = res.h
         masks = _masks(res.wet)
         for name, value in masks.items():
             if name not in g.variables:
@@ -1332,13 +1425,17 @@ def _patch_rho(v, res: _Result) -> None:
         )
     a = v[:]
     for s in res.sources:
+        for c in s.carve:
+            a[..., c[0], c[1]] = a[..., s.carve_to[0], s.carve_to[1]]
+    for s in res.sources:
         for c in s.channel:
             a[..., c[0], c[1]] = a[..., s.cell[0], s.cell[1]]
     v[:] = a
 
 
 def _write_ini(res: _Result, path: Path) -> None:
-    """Initial copy: new water cells take their coastal cell's values; new wet faces are at rest."""
+    """Initial copy: carved cells take their always-wet cell's values (sea level, T, S, ...), then
+    new water cells take their coastal cell's; new wet faces are at rest."""
     shutil.copyfile(res.cfg["initial"], path)
     new, old = _masks(res.wet), _masks(res.w.mask)
     faces = {
@@ -1387,7 +1484,7 @@ def _overridden(s: _Source) -> bool:
 CSV_HEAD = ["rank", "source_id", "name", "flow_m3s", "glofas_m3s", "names", "river_ids", "n_rivers",
             "coast_j", "coast_i", "coast_lat", "coast_lon", "channel_cells", "head_j", "head_i",
             "head_lat", "head_lon", "Isrc", "Jsrc", "Dsrc", "qbardir", "temp_C", "temp_from",
-            "glacier_pct", "max_km_end_to_coast", "overrides"]  # fmt: skip
+            "glacier_pct", "max_km_end_to_coast", "overrides", "carve_cells", "carve_depth_m"]  # fmt: skip
 
 
 def _csv_row(rank: int, s: _Source, res: _Result) -> list:
@@ -1399,7 +1496,8 @@ def _csv_row(rank: int, s: _Source, res: _Result) -> list:
             s.cell[0], s.cell[1], f"{w.lat[s.cell]:.3f}", f"{w.lon[s.cell]:.3f}", len(s.channel),
             head[0], head[1], f"{w.lat[head]:.3f}", f"{w.lon[head]:.3f}", *s.face,
             f"{_mean(res, s.temp):.2f}", "; ".join(sorted({p.temp_from for p in s.parts})),
-            f"{100 * s.glacier:.1f}", f"{max(p.km for p in s.parts):.1f}", " | ".join(overrides)]  # fmt: skip
+            f"{100 * s.glacier:.1f}", f"{max(p.km for p in s.parts):.1f}", " | ".join(overrides),
+            len(s.carve), f"{s.carve_depth:.2f}" if s.carve else ""]  # fmt: skip
 
 
 def _write_csv(res: _Result, path: Path) -> None:
@@ -1503,6 +1601,12 @@ def _draw_background(ax, res: _Result) -> None:
     w = res.w
     ax.pcolormesh(w.lon, w.lat, np.where(w.mask, 1.0, 0.0), cmap="Greys_r", vmin=-0.4, vmax=1.6,
                   shading="auto")  # fmt: skip
+    carved = np.zeros_like(w.mask)
+    for s in res.sources:
+        for c in s.carve:
+            carved[c] = True
+    ax.pcolormesh(w.lon, w.lat, np.where(carved, 1.0, np.nan), cmap="cool", vmin=0, vmax=1,
+                  shading="auto")  # fmt: skip
     new = res.wet & ~w.mask
     ax.pcolormesh(
         w.lon,
@@ -1564,7 +1668,7 @@ def _label_source(ax, res: _Result, s: _Source, box) -> None:
 
 TITLES = {
     "sources": "River sources, mean over select_period: circle area ~ flow, at the channel head; "
-    "yellow = channel cells; blue lines = GloFAS course (last ~10 km), dotted = end cell to source; "
+    "yellow = channel cells; magenta = carved drying cells; blue lines = GloFAS course (last ~10 km), dotted = end cell to source; "
     "red outline = overridden",
     "temperature": "Sources coloured by mean river temperature; marker = origin (o own gauge, "
     "square glacial, triangle non-glacial, diamond override); red edge = overridden",

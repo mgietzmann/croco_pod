@@ -28,7 +28,8 @@ def main() -> int:
         f"rivers found: {s['rivers_found']} ({s['flow_glofas_found']:.0f} m3/s GloFAS)\n"
         f"rivers kept: {s['rivers_kept']} ({s['flow_glofas_kept']:.0f} m3/s GloFAS)\n"
         f"sources: {s['sources']} ({s['flow_sources']:.0f} m3/s after gauges and overrides)\n"
-        f"short channels: {s['short_channels']}"
+        f"short channels: {s['short_channels']}\n"
+        f"carved sources (coastal cell dries in wet_reference): {s['carved_sources']}"
     )
     print(f"review items ({len(s['review'])}):")
     for item in s["review"]:

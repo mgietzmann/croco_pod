@@ -872,6 +872,119 @@ def test_initial_new_water_cells_equal_their_coastal_cell(tmp_path):
         assert nc["ubar"][0, 0, 0] == 9.0
 
 
+def wet_reference(root: Path, dry: list, deep: dict) -> str:
+    """Reference run sea level: model water wet in both records except `dry` cells (dry, -999, in
+    record 1); `deep` = {cell: h} deepens the grid there. Returns the config lines."""
+    if not (root / "ldd.nc").exists():
+        make_world(root)
+    z = np.where(MASK > 0, 0.1, -999.0)[None].repeat(2, axis=0)
+    for c in dry:
+        z[1][c] = -999.0
+    _nc(root / "ref.nc", {"time": 2, "eta_rho": 6, "xi_rho": 8}, {},
+        {"zeta": (("time", "eta_rho", "xi_rho"), z)})  # fmt: skip
+    with netCDF4.Dataset(root / "grd.nc", "a") as g:
+        for c, depth in deep.items():
+            g["h"][c] = depth
+    return 'wet_reference = "ref.nc"\n'
+
+
+# Drying band: columns 1-2 of rows 2-4. A (3, 2) -> (3, 0), 2 steps, h 8; B (2, 2): (2, 0) and (1, 1)
+# both 2 steps, (1, 1) deeper (6); E (4, 2) -> (4, 0), h 5 (5 m water, its coastal cell 1 m).
+DRY_BAND = [(j, i) for j in (2, 3, 4) for i in (1, 2)]
+
+
+def carved_run(tmp_path, **kw):
+    world = tmp_path / "world"
+    lines = wet_reference(world, DRY_BAND, {(3, 0): 8.0, (1, 1): 6.0})
+    # the top-level keys must come before any table: put them at the start of the config
+    path = config(world, share=1.0, **kw)
+    path.write_text(lines + path.read_text())
+    out = tmp_path / "out"
+    summary = rv.build(path, out)
+    return summary, out, rows(out)
+
+
+def test_carve_across_drying_cells_to_always_wet(tmp_path):
+    summary, out, r = carved_run(tmp_path)
+    assert summary["carved_sources"] == 3
+    assert (r[(3, 2)]["carve_cells"], r[(3, 2)]["carve_depth_m"]) == ("2", "8.00")
+    assert (r[(2, 2)]["carve_cells"], r[(2, 2)]["carve_depth_m"]) == ("2", "6.00")
+    assert (r[(4, 2)]["carve_cells"], r[(4, 2)]["carve_depth_m"]) == ("2", "5.00")
+    with netCDF4.Dataset(out / "croco_grd_rivers.nc") as g:
+        h = g["h"][:]
+        # A's coastal cell and the one beyond it, on to (3, 0)
+        assert h[3, 2] == h[3, 1] == 8.0
+        assert h[3, 3] == h[3, 4] == 8.0  # A's channel follows its carved coastal cell
+        assert h[2, 2] == h[2, 1] == 6.0  # B: the deeper of two equally near wet cells
+        # E: 1 m coastal cell -> 5 m, and its channel with it
+        assert h[4, 2] == h[4, 1] == 5.0 and h[4, 3] == 5.0
+        # the always-wet cells are untouched; carving adds no water
+        assert h[1, 1] == 6.0 and h[3, 0] == 8.0 and h[2, 0] == 5.0
+        np.testing.assert_array_equal(g["mask_rho"][:][:, :3], MASK[:, :3])
+    text = (out / "SOURCES.md").read_text()
+    assert "carved: source" in text and "to always-wet (3, 0)" in text
+
+
+def test_carve_never_makes_cells_shallower(tmp_path):
+    world = tmp_path / "world"
+    make_world(world)
+    with netCDF4.Dataset(world / "grd.nc", "a") as g:
+        g["h"][3, 1] = 12.0
+    _, out, _ = carved_run(tmp_path)
+    with netCDF4.Dataset(out / "croco_grd_rivers.nc") as g:
+        assert g["h"][3, 1] == 12.0 and g["h"][3, 2] == 8.0
+
+
+def test_carved_cells_take_the_wet_cells_initial_values(tmp_path):
+    _, out, _ = carved_run(tmp_path)
+    with netCDF4.Dataset(out / "croco_ini_rivers.nc") as nc:
+        zeta, temp = nc["zeta"][0], nc["temp"][0]
+        # carved cells, then A's channel from its (carved) coastal cell
+        for cell in ((3, 2), (3, 1), (3, 3), (3, 4)):
+            assert zeta[cell] == 300.0  # cell (3, 0)'s value (100 j + i)
+            np.testing.assert_array_equal(temp[:, cell[0], cell[1]], [300.0, 1300.0])
+        assert zeta[2, 2] == zeta[2, 1] == 101.0  # B's from (1, 1)
+
+
+def test_carve_skips_wet_but_shallow_cells(tmp_path):
+    world = tmp_path / "world"
+    # (3, 0) wet throughout but 1 m deep: a perched pond, not a target
+    lines = wet_reference(world, DRY_BAND, {(3, 0): 1.0, (1, 1): 6.0})
+    path = config(world, share=1.0)
+    path.write_text(lines + path.read_text())
+    rv.build(path, tmp_path / "out", preview=True)
+    r = rows(tmp_path / "out")
+    # A (3, 2): (3, 0) no longer counts; next nearest at 3 steps: (2, 0), (4, 0) (5 m) or (1, 1) (6 m)
+    assert (r[(3, 2)]["carve_cells"], r[(3, 2)]["carve_depth_m"]) == ("3", "6.00")
+
+
+def test_carve_too_far_stops(tmp_path):
+    world = tmp_path / "world"
+    lines = wet_reference(world, DRY_BAND, {})
+    path = config(world, share=1.0)
+    path.write_text(lines + "carve_max_cells = 1\n" + path.read_text())
+    with pytest.raises(ValueError, match="no always-wet cell within 1 cells"):
+        rv.build(path, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+
+def test_no_carve_without_wet_reference(tmp_path):
+    summary, _, r = run(tmp_path, preview=False, share=1.0)
+    assert summary["carved_sources"] == 0
+    assert all(row["carve_cells"] == "0" for row in r.values())
+
+
+def test_wet_reference_on_another_grid_stops(tmp_path):
+    world = tmp_path / "world"
+    make_world(world)
+    _nc(world / "ref.nc", {"time": 1, "eta_rho": 5, "xi_rho": 8}, {},
+        {"zeta": (("time", "eta_rho", "xi_rho"), np.zeros((1, 5, 8)))})  # fmt: skip
+    path = config(world)
+    path.write_text('wet_reference = "ref.nc"\n' + path.read_text())
+    with pytest.raises(ValueError, match="grid is"):
+        rv.build(path, tmp_path / "out", preview=True)
+
+
 def test_refuses_existing_out(tmp_path):
     out = tmp_path / "out"
     out.mkdir()
