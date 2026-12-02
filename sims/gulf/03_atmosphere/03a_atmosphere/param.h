@@ -255,7 +255,7 @@
       parameter (NP_XI=SPLITTING_X,  NP_ETA=SPLITTING_ETA,  NNODES=NP_XI*NP_ETA)
 #else
 !     parameter (NP_XI=1,  NP_ETA=4,  NNODES=NP_XI*NP_ETA)   ! stock
-      parameter (NP_XI=1,  NP_ETA=2,  NNODES=NP_XI*NP_ETA)   ! gulf 00a: 2 ranks (PC: no gain past 2)
+      parameter (NP_XI=1,  NP_ETA=6,  NNODES=NP_XI*NP_ETA)   ! gulf 03a: 6 ranks, 2.0x faster than 2 on this grid (2026-12-02 bench)
 #endif
       parameter (NPP=1)
       parameter (NSUB_X=1, NSUB_E=1)

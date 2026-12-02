@@ -42,9 +42,8 @@ BUOYS = {  # id: (lat, lon, name); see data/atmosphere/gulf_of_alaska/check_buoy
     "46060": (60.571, -146.795, "West Orca Bay (PWS)"),
     "46081": (60.802, -148.283, "western PWS"),
 }
-FLUXES = {  # avg-file variable: title (CROCO: positive = into the ocean)
-    "shflx": "net heat flux", "shflx_rsw": "shortwave", "shflx_rlw": "longwave",
-    "shflx_lat": "latent", "shflx_sen": "sensible",
+FLUXES = {  # avg-file variable: title (CROCO: positive = into the ocean); net = their sum
+    "radsw": "shortwave", "shflx_rlw": "longwave", "shflx_lat": "latent", "shflx_sen": "sensible",
 }  # fmt: skip
 STRIDE, ARROW_SCALE, WIND_SCALE = 5, 6.0, 150.0
 
@@ -149,6 +148,9 @@ def flux_maps(grid, lines):
         a.set_auto_mask(False)
         have = [v for v in FLUXES if v in a.variables]
         means = {v: np.nanmean(clean(a[v][:]), axis=0) for v in have}
+        if len(have) == len(FLUXES):
+            means["net"] = sum(means[v] for v in FLUXES)
+            have = ["net", *have]
         stress = None
         if "sustr" in a.variables and "svstr" in a.variables:
             stress = u_rho(
@@ -176,14 +178,16 @@ def flux_maps(grid, lines):
             shading="auto",
         )
         fig.colorbar(im, ax=ax, shrink=0.7, label="W/m²")
-        ax.set_title(FLUXES[v], fontsize=9)
+        ax.set_title(FLUXES.get(v, "net heat flux"), fontsize=9)
         lines.append(
-            f"   {FLUXES[v]:14s} mean {np.nanmean(f):+7.1f}, 2-98 % {np.nanpercentile(f, 2):+7.1f} to {np.nanpercentile(f, 98):+7.1f}"
+            f"   {FLUXES.get(v, 'net heat flux'):14s} mean {np.nanmean(f):+7.1f}, 2-98 % {np.nanpercentile(f, 2):+7.1f} to {np.nanpercentile(f, 98):+7.1f}"
         )
     if stress is not None:
         ax = axs[0][-1]
         sx, sy = stress
-        mag = np.where(wet, np.hypot(sx, sy), np.nan) * 1025.0  # kinematic -> N/m2
+        mag = np.where(
+            wet, np.hypot(sx, sy), np.nan
+        )  # sustr, svstr in N/m2 in the avg file
         im = ax.pcolormesh(
             grid["lon_rho"], grid["lat_rho"], mag, cmap="viridis", shading="auto"
         )
