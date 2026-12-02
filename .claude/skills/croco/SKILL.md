@@ -53,6 +53,9 @@ Step-by-step guides for the steps above, in `guides/`. Read the one for a step b
 
 - `guides/bathymetry.md`: the bathymetry product for a region (sources, stitching, datum, spot-check
   figures) and a model grid at one resolution, tested at rest. Built from one case so far.
+- `guides/tides.md`: tide atlas data for a region, the tide forcing file, how the tide enters a run,
+  dt and numerics, and the checks every tide run gets (sea level vs the atlas, movie with arrows).
+  Built from one case so far.
 
 ## Talking with the user
 
@@ -131,6 +134,32 @@ Each entry: what we ran, what went wrong, why, how we ended up running it.
   Dry cells are written as ±999.
 - Ran it with: reading unmasked (netCDF4 set_auto_mask(False), xarray mask_and_scale=False) and
   masking with mask_rho and the ±999 dry values by hand.
+
+### make_tides.py: run it from prepro, check the log, match the grid's longitudes
+
+- Ran: croco_pytools `make_tides.py` on a regional FES crop (gulf, 156–144W).
+- Went wrong: the first run, from the config folder, couldn't find `./Modules/tides.txt`. The second
+  stopped with an `ERROR` on longitudes but exited 0, with no file written.
+- Why: it reads `Modules/tides.txt` relative to the working directory. On an error it ends with a bare
+  `sys.exit()`, which returns 0. It only wraps longitudes for global data (`tides_tools.py` 638–672),
+  and the crop was in 0–360 while the grid is in −180–180.
+- Ran it with: `cd $PYTOOLS_DIR/prepro && python make_tides.py <abs path>/tides.ini`, input longitudes
+  in the grid's convention (`croco-aviso-tides` now writes them that way), then checked the log for
+  `ERROR` and that the file exists.
+
+### Strong tidal currents in a deep channel next to flats can need a smaller dt
+
+- Ran: gulf 4 km grid with FES tides, dt 240 s, NDTFAST 40, stock `M2FILTER_NONE`.
+- Went wrong: it blew up at hour 29 with `STEP2D ... BLOW UP`. It was always in the same place: a trough
+  25–45 m deep beside the Cook Inlet flats, with tidal currents around 3 m/s. Sea level there flipped
+  sign every step (a 2·dt oscillation) and grew about 15 % per step. Turning on `M2FILTER_POWER` only
+  delayed it, to hour 47.6.
+- Why: it's a numerical mode, not physics. The horizontal Courant number was about 0.2 + 0.2 in x and
+  y, under the WENO5 limit of about 0.89, but that was apparently not enough with the trough's steep
+  gradients. The vertical Courant number there stayed ≤ 0.1. We did not isolate which term is
+  responsible.
+- Ran it with: dt 120 s and the stock filter. It ran 10 days to `MAIN: DONE` twice (barotropic, then
+  stratified). With and without `M2FILTER_POWER`, sea level agreed to about 1 cm.
 
 ## How this skill grows
 
