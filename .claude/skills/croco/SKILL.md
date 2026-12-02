@@ -60,6 +60,9 @@ Step-by-step guides for the steps above, in `guides/`. Read the one for a step b
 - `guides/tides.md`: tide atlas data for a region, the tide forcing file, how the tide enters a run,
   dt and numerics, and the checks every tide run gets (sea level vs the atlas, movie with arrows).
   Built from one case so far.
+- `guides/ocean_forcing.md`: large-scale currents from an ocean reanalysis (e.g. GLORYS): data for a
+  region, initial and boundary files with croco_pytools, run config, and the checks (do the currents
+  show up and stay: maps, transports, movie). Built from one case so far.
 
 ## Talking with the user
 
@@ -164,6 +167,20 @@ Each entry: what we ran, what went wrong, why, how we ended up running it.
   responsible.
 - Ran it with: dt 120 s and the stock filter. It ran 10 days to `MAIN: DONE` twice (barotropic, then
   stratified). With and without `M2FILTER_POWER`, sea level agreed to about 1 cm.
+
+### Ocean data for make_ini/make_bry must reach ~0.5° past the grid
+
+- Ran: croco_pytools `make_ini.py` / `make_bry.py` on daily GLORYS12 cropped to the gulf grid + 0.2°.
+- Went wrong: both finished without an error. The initial file had NaN on the grid's whole outer ring
+  (all 442 wet cells on the open edges). In the boundary file, zeta, ubar, vbar, T and S were all NaN,
+  and u, v were a constant 0.5.
+- Why: pytools cuts the input to the grid plus 6 × max(source, grid spacing) (`input_class.py`,
+  `_compute_buffer_bounds`), about 0.5° here, and interpolates with the points around each cell. Its
+  only check is that the data cover the grid, so a smaller margin leaves the edges without data and
+  no warning.
+- Ran it with: GLORYS cropped to the grid + 1° (pytools' own download default), then checked both
+  files for NaN or fill on every wet cell and open edge (`make_inputs.py`). The files came out clean
+  and 02a ran 31 days.
 
 ## How this skill grows
 
