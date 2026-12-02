@@ -1,6 +1,6 @@
 # hrrr_ak
 
-**Status:** drafted
+**Status:** implemented
 
 ## Table of Contents
 
@@ -87,8 +87,10 @@ CROCO interpolates the records linearly in time, as for the boundary file.
   Alaska box without a new download (user, 2026-12-02).
 - Chose one connection, requests one after another (stdlib `http.client`, keep-alive) over parallel
   downloads because it is fast enough for a public bucket and needs no new dependency.
-- Chose cfgrib (ecCodes wheel, `uv add`, 2026-12-02) over parsing GRIB2 by hand because packing,
-  bitmaps and templates are not worth re-implementing.
+- Chose ecCodes (`eccodes` + `eccodeslib` wheels, added with cfgrib by `uv add`, 2026-12-02), read
+  one message at a time through its API, over parsing GRIB2 by hand because packing, bitmaps and
+  templates are not worth re-implementing, and over cfgrib/xarray because each cached file holds
+  exactly one message.
 - Chose relative humidity as a fraction (`RH`/100) for `rhum` over specific humidity in g/kg because
   CROCO reads any value under 2 as a fraction: dry winter air (< 2 g/kg) would be misread.
 - Chose writing both `radlw` (= `ULWRF` − `DLWRF`) and `radlw_in` (= `DLWRF`) over one of them because
@@ -160,7 +162,7 @@ and is written at `T` (half an hour late; accepted, see Decisions on f01–f03).
    every field of the table by variable, level and time label; stop if one is missing or listed twice.
 3. Download each field's byte range not already cached (one connection, keep-alive), check its length
    against the index and that it starts with `GRIB` and ends with `7777`; write `.part`, then rename.
-4. For each hour: read the fields with cfgrib; crop HRRR's x/y to the grid + margin; fill land points
+4. For each hour: read the fields with ecCodes; crop HRRR's x/y to the grid + margin; fill land points
    (`LAND` = 1) of every field except `LAND` from the nearest sea point.
 5. Winds: rotate HRRR grid-relative (u, v) to east/north with the polar stereographic angle
    `lon − 225°`; then to the model grid with its `angle`
