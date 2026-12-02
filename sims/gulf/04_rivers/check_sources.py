@@ -4,11 +4,15 @@
    first and last hourly surface record, next to the ambient (median surface salinity of water cells
    2-4 cells from the coastal cell, outside the channel, at the start). A source is flagged when its
    head cell ends no fresher than 1 below ambient: a backwards face (water drawn out) or a dead source.
-2. Freshwater budget: day-1 mean freshwater added vs the base run (no rivers), sum over the 3D
-   daily-average salinity of V * (S_base - S_run) / S_base, against the discharge's expected day-mean
-   accumulated volume (the integral of Q over the day, halved: the volume grows through the day).
-   Cells dry in the base or water only in the run (channels) are measured against the run's
-   initial salinity.
+2. Freshwater budget (freshwater_budget): freshwater content F = sum(V) - sum(V S) / S0 with one
+   reference salinity S0 = 33 for every cell, so mixing and moving salt around cannot change it
+   (a reference that varies from cell to cell, e.g. the base run's salinity, counts salt moved between
+   cells as freshwater: it gave 1.24-1.34 x the inflow on 04a's days 2-10, 0.96 with S0). Added
+   freshwater on each daily average = (F_run - F_base) - the same at the start (initial files:
+   removes the fixed offset of the run's extra channel and carved water), against the inflow
+   accumulated to the middle of that day. Day 1 also holds the spin-up of the run's new geometry
+   (channels, carved flats settling; 1-day runs: model / inflow 0.77 / 0.56 km3 with channels only,
+   0.93 with some carving, 1.00 with the Knik carve), so the clean measure is the change after day 1.
 3. Surface salinity maps of the first day (hours 0, 4, 8, 12, 18, 24) for three zooms, and the
    run-minus-base surface salinity at the last hour.
 
@@ -28,7 +32,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import xarray as xr
-from scipy import ndimage
 
 HERE = Path(__file__).resolve().parent
 ZOOMS = {
@@ -47,6 +50,57 @@ def layer_volume(avg, zeta, h, area):
     s_w = (np.arange(n + 1) - n) / n
     zw = np.array([zeta + (zeta + h) * (hc * s + h * c) / (hc + h) for s, c in zip(s_w, cs_w)])
     return np.diff(zw, axis=0) * area
+
+
+S0 = 33.0  # reference salinity of the freshwater budget
+
+
+def _clean(a):
+    a = np.asarray(a, float)
+    a[a < -900] = np.nan
+    return a
+
+
+def _content(ds, k, zeta, salt, h, area, mask):
+    """Freshwater content sum(V) - sum(V S) / S0 [m3] of one record (dry cells, NaN salt, skipped)."""
+    vol = layer_volume(ds, zeta, h, area)
+    ok = mask[None] & np.isfinite(salt) & (vol > 0)
+    return float(np.where(ok, vol * (1.0 - salt / S0), 0.0).sum())
+
+
+def _initial_file(run: Path) -> Path:
+    lines = (run / "croco.in").read_text().splitlines()
+    k = next(n for n, line in enumerate(lines) if line.strip().startswith("initial:"))
+    return (run / lines[k + 2].split()[0]).resolve()
+
+
+def freshwater_budget(run: Path, base: Path, src: Path):
+    """[(day, model km3, inflow km3)] per daily average: freshwater added by the run over the base."""
+    a4 = xr.open_dataset(run / "croco_avg.nc", decode_times=False)
+    a3 = xr.open_dataset(base / "croco_avg.nc", decode_times=False)
+    grids = {}
+    for name, a in (("run", a4), ("base", a3)):
+        grids[name] = (a.h.values, 1.0 / (a.pm.values * a.pn.values), a.mask_rho.values > 0.5)
+    start = 0.0
+    for name, a, path in (("run", a4, _initial_file(run)), ("base", a3, _initial_file(base))):
+        ini = xr.open_dataset(path, decode_times=False)
+        sign = 1.0 if name == "run" else -1.0
+        start += sign * _content(a, 0, _clean(ini.zeta[0]), _clean(ini.salt[0]), *grids[name])
+    runoff = xr.open_dataset(src / "croco_runoff.nc", decode_times=False)
+    q = runoff.Qbar.values.sum(0)
+    tq = runoff.qbar_time.values
+    t0 = float(a4.scrum_time[0]) / 86400.0 - 0.5  # start of day 1, days since 1900
+    nd = a4.sizes["time"]
+    fine = t0 + np.arange(0, nd + 1e-9, 1 / 96)
+    qf = np.interp(fine, tq, q)
+    acc = np.concatenate([[0], np.cumsum(0.5 * (qf[1:] + qf[:-1]) * 900.0)])
+    out = []
+    for d in range(nd):
+        k = int(np.argmin(abs(a3.scrum_time.values - float(a4.scrum_time[d]))))
+        f = _content(a4, d, _clean(a4.zeta[d]), _clean(a4.salt[d]), *grids["run"])
+        f -= _content(a3, k, _clean(a3.zeta[k]), _clean(a3.salt[k]), *grids["base"])
+        out.append((d + 1, (f - start) / 1e9, float(np.interp(t0 + d + 0.5, fine, acc)) / 1e9))
+    return out
 
 
 def ambient(s0, wet, j, i, chan):
@@ -95,30 +149,15 @@ def main() -> None:
             f"  {r.head_t0:6.2f}->{r.head_end:6.2f}  {r.coast_t0:6.2f}->{r.coast_end:6.2f}  {'FLAG' if r.flag else ''}"
         )
     # 2. budget
-    a_run = xr.open_dataset(run / "croco_avg.nc", decode_times=False)
-    a_base = xr.open_dataset(base / "croco_avg.nc", decode_times=False)
-    t = float(a_run.scrum_time[0])
-    k = int(np.argmin(abs(a_base.scrum_time.values - t)))
-    area = 1.0 / (grd.pm.values * grd.pn.values)
-    h = grd.h.values
-    vol = layer_volume(a_run, a_run.zeta[0].values, h, area)
-    sr = a_run.salt[0].values
-    sr = np.where(sr > -1, sr, np.nan)  # dry cells
-    sb = a_base.salt[k].values.astype(float)
-    sb[sb < -1] = np.nan  # dry in the base run
-    ini = xr.open_dataset(src / "croco_ini_rivers.nc").salt[0].values
-    ref = np.where(np.isfinite(sb), sb, ini)  # dry in the base, or new water: the run's start
-    fw = np.nan_to_num(np.where(mask[None], vol * (ref - sr) / ref, 0.0))
-    runoff = xr.open_dataset(src / "croco_runoff.nc", decode_times=False)
-    day0 = t / 86400.0 - 0.5  # start of the averaged day, days since 1900
-    tq = runoff.qbar_time.values
-    hours = day0 + np.arange(0, 24.01, 0.25) / 24
-    qtot = np.array([np.interp(hours, tq, runoff.Qbar.values[n]) for n in range(runoff.sizes["n_qbar"])]).sum(0)
-    acc = np.concatenate([[0], np.cumsum(0.5 * (qtot[1:] + qtot[:-1]) * 900.0)])
-    expected = acc.mean()
     lines.append("")
-    lines.append(f"freshwater, day-1 mean (avg record {float(a_run.scrum_time[0]) / 86400:.2f} d vs base record {k}):")
-    lines.append(f"  model (S deficit vs base): {fw.sum() / 1e9:8.3f} km3, of which in channels {fw[:, chan].sum() / 1e9:.3f}")
+    lines.append(f"freshwater added (one reference salinity S0 = {S0:g}), daily averages: model | inflow "
+                 "accumulated to mid-day | ratio; since day 1 (after the geometry spin-up): model | inflow | ratio")  # fmt: skip
+    budget = freshwater_budget(run, base, src)
+    m1, i1 = budget[0][1], budget[0][2]
+    for d, model, inflow in budget:
+        since = (f"  since day 1: {model - m1:7.3f} | {inflow - i1:7.3f} km3 | {(model - m1) / (inflow - i1):.2f}"
+                 if d > 1 else "")  # fmt: skip
+        lines.append(f"  day {d:2d}: {model:7.3f} | {inflow:7.3f} km3 | {model / inflow:.2f}{since}")
     # coastal cells that dry, and ponding at the heads (sea level above the base's coast mean)
     z = surf.zeta.values.astype(float)
     z[z < -900] = np.nan
@@ -131,8 +170,6 @@ def main() -> None:
                  f"({df.flow_m3s[wet_h < nt / 2].sum():.0f} m3/s)")  # fmt: skip
     lines.append(f"head sea level max: median {np.median(pond):.2f} m, > 2.5 m: "
                  f"{', '.join(f'{n} {v:.2f}' for n, v in zip(df.name, pond) if v > 2.5) or 'none'}")  # fmt: skip
-    lines.append(f"  expected (day-mean accumulated inflow): {expected / 1e9:8.3f} km3  (day total {acc[-1] / 1e9:.3f})")
-    lines.append(f"  ratio model / expected: {fw.sum() / expected:.2f}")
     # 3. maps
     lon, lat = grd.lon_rho.values, grd.lat_rho.values
     s_base_surf = xr.open_dataset(base / "croco_surf.nc", decode_times=False).salt.values.astype(float)
@@ -165,7 +202,8 @@ def main() -> None:
     (run / "check_sources.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines[:3]))
     print("\n".join(l for l in lines[3:] if l.endswith("FLAG")))
-    print("\n".join(lines[-7:]))
+    k = next(n for n, line in enumerate(lines) if line.startswith("freshwater added"))
+    print("\n".join(lines[k:]))
 
 
 if __name__ == "__main__":

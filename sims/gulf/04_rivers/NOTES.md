@@ -100,7 +100,32 @@ freshening, freshwater budget vs the inflow, dry coastal cells and head sea leve
   so each cell averages channel, flats and banks. Smoothing is not it (h ≈ hraw).
   Decision (user): carve it (`carve_max_cells = 16`): "the channel is what we want here".
 - `test1d_c` (`sources_2022-08c`: 41 sources carved, upper Knik Arm to 5.42 m): every coastal cell wet
-  all day; Knik head 13.7 → 0.7, coast 17.0 → 2.2; freshwater budget 0.51 / 0.56 km³ (0.91). Tide
+  all day; Knik head 13.7 → 0.7, coast 17.0 → 2.2; freshwater budget 0.51 / 0.56 km³ (0.91; per-cell 03a reference, superseded: see 04a results 2). Tide
   range over the day at Anchorage's cell (on the carve) 0.96 m (03a) → 2.46 m; Nikiski 3.71 vs 3.85,
   Seldovia 3.19 vs 3.13 m (unchanged). Upper Cook Inlet's tide is likely too small in all runs so far
   (not checked against Anchorage's observed range): same grid averaging, a step-00 question.
+
+### 04a, 10 days (2022-08-01 → 08-11, 6 ranks): `MAIN: DONE`, 2237 s, 0.311 s/step
+
+Analyses: `run_analyses.sh` (`analyze_rivers.py` + check_sources + the 01-03 scripts). The 01-03 scripts
+read the original grid: their vertical Courant on carved cells is meaningless (14,905; with the carved
+depths the max is 4.67, at (194, 88) near the Turnagain mouth sources; 03a 1.31).
+1. Plumes (`rivers_maps.png`, `rivers_movie.mp4`): the Copper plume stays on the delta front, 145–147W,
+   and turns north at ~146.7W towards Hinchinbrook Entrance; upper Cook Inlet 3–6 fresher at the
+   surface. Area ≥ 1 fresher than 03a on day 10: PWS + Copper 3,053 km², Cook Inlet 2,571 km².
+2. Freshwater budget: matches the inflow. Measured as freshwater content sum(V) − sum(V S)/33 with
+   one reference salinity, 04a − 03a, minus the same at the start (initial files). Added since day 1:
+   9.29 vs 9.73 km³ inflow on day 10 (0.96; days 2–10 0.90–1.09). Day 1 itself is 1.00 vs 0.56 km³:
+   the spin-up of the new geometry (1-day runs: 0.77 with channels only, 0.93 with some carving, 1.00
+   with the Knik carve), not river water. All within ~80 km of the sources.
+   First measured with 03a's salinity as a per-cell reference: 1.24–1.34 × the inflow. Wrong: with a
+   reference that varies from cell to cell (15 in upper Cook Inlet to 32 offshore), salt that 04a's
+   circulation moves differently from 03a's counts as freshwater. One reference salinity is immune to
+   mixing and moving salt (user asked how mixing was handled; 2026-12-02).
+3. Seward line: no river signal yet in 10 days (inner-60 km surface S 29.60 → 29.50; westward
+   transport +0.00–0.02 Sv vs 03a).
+4. Surface rms vs GLORYS day 10: T 0.47, S 0.616 (03a 0.47, 0.630). Buoy SST as 03a (46061 Seal Rocks
+   −0.30 → −0.21 mean).
+5. Tides vs NOAA: as 03a except Nikiski better (rms 0.48 → 0.32 m, corr 0.975 → 0.993). Anchorage
+   still under-tided: range 5.55 m vs 10.02 m observed (03a 5.49): the step-00 grid averaging.
+   Max |ubar| 5.71 m/s, upper Cook Inlet (03a 6.24, same area). Edge bands as 03a.
