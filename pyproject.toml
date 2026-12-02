@@ -70,6 +70,7 @@ croco-seed = "alligator.cli.seed:main"
 croco-copernicus-login = "alligator.cli.copernicus_login:main"
 croco-aviso-tides = "alligator.cli.aviso_tides:main"
 croco-hrrr-ak = "alligator.cli.hrrr_ak:main"
+croco-rivers = "alligator.cli.rivers:main"
 
 [dependency-groups]
 dev = [
