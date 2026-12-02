@@ -85,7 +85,7 @@ current-arrows movie) and NOAA gauges vs 01b (GLORYS zeta is not relative to MSL
   ring locked to a seamount (h 831 m in ~3900 m water, 5 cells from the east edge, rx0 0.202),
   ~0.4 m/s and nearly depth-uniform. The seamount already had 0.069 m/s at rest in 00b (1 day) and
   0.16 m/s in 01b: sigma pressure-gradient error, possibly grown by the GLORYS currents and the edge
-  (not separated). **Accepted (user, 2026-12-03): far from the area of interest; stayed locked all
+  (not separated). **Accepted (user, 2026-12-02): far from the area of interest; stayed locked all
   month.** Relevant again for lee waves over steep topography: run an at-rest test there first.
 - Depth-mean KE: peak 2.84e-3 m²/s² at hour 401 (2.3× start), end 2.19e-3 (no runaway). Max vertical
   Courant 0.15. 25 h mean zeta −0.049 → −0.041 m. Edge bands max |ubar|: W 0.29, E 0.37, S 0.15 m/s.
