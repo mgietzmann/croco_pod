@@ -168,3 +168,36 @@ All 8 NOAA water-level stations in the box; hourly verified heights and NOAA pre
   and Nikiski 10–15 % high, as against FES: a model feature, not FES.
 - Anchorage is not resolved at 4 km: the nearest cell that stays wet is 8 km away and 2 m deep, so
   the model clips low water (range 7.1 m vs 10.0 m).
+
+## 01b: tides + stratification (`01b_stratified/`, 2026-12-01)
+
+Config = 01a (`run10d_vadv`: dt 120, `M2FILTER_NONE`, `VADV_ADAPT_IMP`) with:
+- initial file: 00b's `croco_ini.nc` (symlink; GLORYS 2022-08 area-mean profile, at rest);
+- boundary file: the same profile on the W/S/E edges, zeta = ubar = vbar = 0 (`make_inputs.py`);
+- history: hourly zeta, ubar, vbar, u, v, temp, salt (7.5 GB).
+
+Scripts: 01a's `analyze.py` and `noaa_compare.py` (`python ../01a_barotropic/analyze.py ../01b_stratified`)
+plus `analyze_strat.py` (outputs 7–10).
+
+### Results (10 days, `MAIN: DONE`, 4421 s, 0.614 s/step)
+
+1–6 (`analysis.txt`, `noaa_compare.txt`): sea level is the same as 01a to within 1–2 %.
+- Max vertical Courant 5.04 (01a: 26.6), same cell on the upper Cook Inlet flats (h −1.3 m); > 1 in
+  7 of 241 h. Why it dropped is not checked.
+- Cook Inlet dry area 177–1342 km² (as 01a). Edge max |ubar|: west 1.41, east 0.49, south 0.09 m/s.
+- vs FES: open coast std ratio 0.98–0.99, lag 0; Cordova 1.10, Nikiski 1.05, Anchorage 1.39.
+- vs NOAA (std ratio vs observed): Alitak 1.01, Kodiak 0.99, Seldovia 1.02, Seward 1.04, Cordova 1.08,
+  Valdez 1.13, Nikiski 1.09, Anchorage 0.96 (range 7.14 / 10.02 m, not resolved).
+
+7–10 (`analysis_strat.txt`): initial range temp 1.083–12.901 C, salt 31.444–34.683.
+7. Outside the initial range: temp max 147 cell-levels in one hour, largest excursion 0.147 C (hour 70);
+   salt max 115, 0.013. Mostly deep columns (median h ~5.5 km at hour 70), bottom and upper levels.
+8. Bottom − top density < 0.1 kg/m³ ("mixed"): 4053 km² initially → 18672 km² (mean of the last 25 h),
+   all on the shelf; no inverted columns. Map: `strat_mixing.png`.
+9. Max |u − ubar|: shelf 2.25 m/s (hour 234), slope 0.66, deep 0.46; 00b's PGF error 0.069 / 0.133 /
+   0.046. The shelf max is one Kodiak strait cell (57.98N 153.00W, h 8.5 m, |ubar| 2.45): there the
+   bottom-friction profile (slow near the bed) makes u − ubar large. Shelf p99 0.5–0.8 m/s. Not a
+   clean baroclinic measure in strong tidal flow.
+10. `surface_movie.mp4`: surface temperature and surface speed with arrows.
+
+Verdict: tides + stratification stable for 10 days at dt 120 s.
