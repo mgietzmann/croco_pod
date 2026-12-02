@@ -17,8 +17,16 @@ from pathlib import Path
 import copernicusmarine
 
 RAW = Path(__file__).resolve().parent / "raw"
-# Model box 156-144W, 54.0-61.7N plus 0.2 deg (as the bathymetry product's extent)
-GRID_BOX = {"west": -156.2, "east": -143.8, "south": 53.8, "north": 61.9}
+MODEL_BOX = {
+    "west": -156.0,
+    "east": -144.0,
+    "south": 54.0,
+    "north": 61.7,
+}  # 156-144W, 54.0-61.7N
+# Margin around the model box, degrees. croco_pytools' make_ini/make_bry pad the grid by
+# 6 x max(source, grid spacing) (~0.5 deg here) and leave the grid's outer ring NaN when the data
+# stop closer than that; 1 deg is pytools' own download default (grd_extent_padding).
+MARGIN = {"monthly": 0.2, "daily": 1.0}
 
 PRODUCTS = {
     "monthly": ("cmems_mod_glo_phy_my_0.083deg_P1M-m", ["thetao", "so"]),
@@ -36,13 +44,14 @@ def fetch(kind: str, start: str, end: str, name: str) -> Path:
         return out
     out.parent.mkdir(parents=True, exist_ok=True)
     dataset, variables = PRODUCTS[kind]
+    pad = MARGIN[kind]
     copernicusmarine.subset(
         dataset_id=dataset,
         variables=variables,
-        minimum_longitude=GRID_BOX["west"],
-        maximum_longitude=GRID_BOX["east"],
-        minimum_latitude=GRID_BOX["south"],
-        maximum_latitude=GRID_BOX["north"],
+        minimum_longitude=MODEL_BOX["west"] - pad,
+        maximum_longitude=MODEL_BOX["east"] + pad,
+        minimum_latitude=MODEL_BOX["south"] - pad,
+        maximum_latitude=MODEL_BOX["north"] + pad,
         minimum_depth=0.0,
         maximum_depth=6000.0,
         start_datetime=f"{start}T00:00:00",
