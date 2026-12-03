@@ -1,0 +1,9 @@
+# Track only the configuration and scripts; build and output are ignored.
+*
+!.gitignore
+!jobcomp
+!*.h
+!*.F
+!*.in
+!*.md
+!*.py

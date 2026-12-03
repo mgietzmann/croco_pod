@@ -1,0 +1,178 @@
+# croco-rivers config for gulf 04c (TEST: upper-inlet rivers moved to just south of the Forelands),
+# copied from rivers.toml; only the overrides marked 04c differ.
+# croco-rivers config for the gulf model (alligator/design/rivers.md). Paths are relative to this file.
+grid = "../00_grid_rest/croco_grd.nc"
+initial = "../02_currents/croco_ini_mercator_Y2022M08.nc"   # patched for new water cells
+glofas = "../../../data/rivers/gulf_of_alaska/raw/glofas/glofas_v4_ALL.nc"
+ldd = "../../../data/rivers/gulf_of_alaska/raw/glofas_aux/ldd_glofas_v4_0.nc"
+uparea = "../../../data/rivers/gulf_of_alaska/raw/glofas_aux/uparea_glofas_v4_0.nc"
+glacier = "../../../data/rivers/gulf_of_alaska/glacier_fraction_glofas.nc"
+start = "2022-07-31"          # records from the day before the run
+end = "2022-09-01"
+select_period = ["2022-08-01", "2022-08-31"]   # mean flow used to rank rivers
+share = 0.90
+origin = "1900-01-01"
+channel_cells = 2
+channel_min_depth = 2.0       # m
+extend_days = 2               # hold a gauge series' last value this many days past its end
+wet_reference = "../03_atmosphere/03a_atmosphere/croco_surf.nc"   # hourly zeta, 10 days: carve coasts that dry (Behaviour 6a)
+carve_max_cells = 16           # upper Knik Arm: 15 cells of 4 km flats to deep water (user, 2026-12-02: carve the channel; knik_bathy.png)
+
+# USGS gauges replacing GloFAS for the river each matches (NOTES.md decision 1).
+# Knik and Matanuska match the same GloFAS end cell (added); the mouths override below splits them.
+[[gauge]]
+name = "Copper"
+usgs = "../../../data/rivers/gulf_of_alaska/raw/usgs/dv_00060_2022-07-25_2022-09-05.json"
+site = "15214000"
+lat = 60.6717
+lon = -144.7447
+area_km2 = 62237.5
+
+[[gauge]]
+name = "Kenai"
+usgs = "../../../data/rivers/gulf_of_alaska/raw/usgs/dv_00060_2022-07-25_2022-09-05.json"
+site = "15266300"
+lat = 60.4775
+lon = -151.0794
+area_km2 = 5231.8
+
+[[gauge]]
+name = "Knik"
+usgs = "../../../data/rivers/gulf_of_alaska/raw/usgs/dv_00060_2022-07-25_2022-09-05.json"
+site = "15281000"
+lat = 61.5045
+lon = -149.0328
+area_km2 = 3159.8
+
+[[gauge]]
+name = "Matanuska"
+usgs = "../../../data/rivers/gulf_of_alaska/raw/usgs/dv_00060_2022-07-25_2022-09-05.json"
+site = "15284000"
+lat = 61.6086
+lon = -149.0731
+area_km2 = 5335.4
+
+[temperature]                 # NOTES.md decision 2
+series = "../../../data/rivers/gulf_of_alaska/raw/usgs/dv_00010_2022-07-25_2022-09-05.json"
+own = { "15266300" = 5231.8, "15284000" = 5335.4, "15290000" = 160.6 }   # site = area km2
+glacial_site = "15284000"     # Matanuska
+non_glacial_site = "15294005" # Willow Creek
+glacial_fraction = 0.05
+salinity = 0.0
+
+[review]                      # extra zoom windows for the maps (the whole grid is always drawn)
+zoom = [ { name = "Cook Inlet", lon = [-154.5, -149.0], lat = [59.0, 61.7] },
+         { name = "Prince William Sound + Copper", lon = [-149.0, -144.0], lat = [59.7, 61.4] },
+         { name = "Kodiak + Shelikof", lon = [-156.0, -151.5], lat = [56.5, 59.2] } ]
+label_min_flow = 30           # m3/s: label sources at least this big on zooms
+
+[[override]]
+river = "R60.475N144.775W"    # Copper
+delta = { lon = [-145.45, -144.90], lat = [60.25, 60.50] }
+why = "user: evenly spread delta on the map (2026-12-02); span of the distributary mouths in GNIS"
+
+[[override]]
+river = "R61.475N149.325W"    # GloFAS joins the Knik and Matanuska
+mouths = [ { name = "Knik", lat = 60.6745, lon = -151.4138, up_lat = 61.4256, up_lon = -148.6319, gauge = "15281000" },
+           { name = "Matanuska", lat = 60.6745, lon = -151.4138, up_lat = 61.7908, up_lon = -147.4853, gauge = "15284000" } ]   # 04c test: moved to the East Foreland
+why = "two rivers with own mouths and gauges (GNIS mouths, USGS flows)"
+
+[[override]]
+river = "R60.675N148.475W"
+merge_into = "R60.775N148.475W"
+why = "shares its only land face with R60.775N148.475W (western Prince William Sound); user: merge (2026-12-02)"
+
+[[override]]
+river = "R61.275N150.575W"
+coast = { j = 187, i = 62 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, West Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R60.925N151.725W"
+coast = { j = 187, i = 61 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, West Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R61.225N150.925W"
+coast = { j = 187, i = 61 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, West Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R61.275N150.275W"
+coast = { j = 187, i = 61 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, West Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R61.275N150.625W"
+coast = { j = 187, i = 61 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, West Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R61.075N151.125W"
+coast = { j = 187, i = 61 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, West Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R61.475N149.375W"
+coast = { j = 186, i = 67 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, East Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R61.475N149.475W"
+coast = { j = 186, i = 67 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, East Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R61.325N149.725W"
+coast = { j = 186, i = 67 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, East Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R61.225N149.875W"
+coast = { j = 186, i = 67 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, East Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R61.425N149.475W"
+coast = { j = 186, i = 67 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, East Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R61.425N149.775W"
+coast = { j = 186, i = 67 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, East Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R60.925N149.425W"
+coast = { j = 185, i = 68 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, East Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R60.925N149.625W"
+coast = { j = 185, i = 68 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, East Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R60.975N149.475W"
+coast = { j = 185, i = 68 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, East Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R60.925N150.025W"
+coast = { j = 185, i = 68 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, East Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R61.125N149.975W"
+coast = { j = 185, i = 68 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, East Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R60.825N151.025W"
+coast = { j = 185, i = 68 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, East Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"
+
+[[override]]
+river = "R60.925N149.975W"
+coast = { j = 185, i = 68 }
+why = "04c test (user, 2026-12-04): upper-inlet river moved to just south of the Forelands, East Foreland side, to see if bypassing the Forelands bottleneck fixes the mid/lower inlet salinity"

@@ -208,3 +208,54 @@ Results, days 3-5 (PSU m³/s; box = water north of the Forelands):
   anything numerical diffusion moves across the Forelands.
 - Net centred advection per box swings ±1e6 day to day with the tide (it carries the tidal volume
   covariance of the daily-mean volume): not usable as an exchange flux.
+
+### 04b: 04a + TNU2 = 1000 m²/s (`04b_tnu2/`, month, user 2026-12-03)
+
+One change from 04a: `tracer_diff2` 1000 m²/s for T and S everywhere (`TS_DIF2`, `TS_MIX_S`: along
+sigma levels); plus `DIAGNOSTICS_TS` (output only). 08-01 → 08-31 23:00 (one HRRR record before the
+file's end): `MAIN: DONE`, 8394 s, 0.377 s/step (04a 0.312). Chain `run_04b.sh`.
+
+| | 04a month | 04b | GLORYS |
+|---|---|---|---|
+| upper inlet: river water that left past the Forelands by day 30 | 28 % | 57 % | (steady) |
+| days 20-30 export past the Forelands (inflow 4,567 m³/s) | 1,352 | 2,723 | |
+| north of Kalgin: left by day 30 | 24 % | 46 % | |
+| surface S day 30: upper inlet / Nikiski / Kamishak / Seward | 15.6 / 25.3 / 29.1 / 29.1 | 19.2 / 25.2 / 30.9 / 31.8 | 18.0 / 21.2 / 25.1 / 28.2 |
+| shelf (h < 200 m) surface S rms vs GLORYS, day 10 / 20 / 30 | 1.15 / 1.52 / 1.73 | 1.51 / 1.73 / 2.06 | |
+| mean surface S − GLORYS, day 30 | +0.10 | +0.38 | |
+| Seward line inner 60 km surface S day 30; westward transport | 29.99; 0.45 Sv | 31.80; 0.60 Sv | 29.62 |
+| slope transport 148W, days 2-3 (Sv) | −13.9, −16.7 | −24.0, −26.8 | −13.1, −13.0 |
+
+- The exchange doubles: the upper inlet keeps 43 % of its river water instead of 72 %.
+- But Cook Inlet salinity does not move towards GLORYS: Nikiski unchanged, the west side and the upper
+  inlet saltier; the coast-wide fresh band is diffused offshore (Seward +1.8 saltier than 04a, +2.2
+  than GLORYS); shelf rms and bias worse; slope currents much stronger. Some of the offshore change
+  is likely the along-sigma diffusion over steep slopes (not separated).
+- Salt budget: explicit diffusion carried little salt across the Forelands directly (net into the
+  upper box +11,600 / −360 / +4,100 PSU m³/s on days 5 / 15 / 30); the export rose anyway, so the
+  diffusion acted by changing the salinity structure the tide advects, not as a flux at the section.
+  Numerical diffusion still ~0 net (−6,300 / −16,000 / −5,300).
+- Tides as 04a (Nikiski 8.78 / 8.60 m, Anchorage 6.82 / 11.03 m).
+
+### 04c: upper-inlet rivers moved to just south of the Forelands (`04c_forelands/`, 10 days; user 2026-12-04)
+
+Test, not a configuration to keep: does bypassing the Forelands fix the mid/lower inlet? `rivers_forelands.toml`
+= `rivers.toml` + `coast` overrides (19 rivers, ~4,370 m³/s): west-shore rivers (Susitna, McArthur, Beluga,
+Little Susitna, …) to the West Foreland side (cells (187, 62), (187, 61)), east-shore (Knik + Matanuska via
+their `mouths`, Knik Arm and Anchorage creeks, Turnagain, Chickaloon, Swanson) to the East Foreland side
+((186, 67), (185, 68)). The build without the upper inlet's sources drops their carves, so the grid and
+initial file are 2022-08c's (all carves and channels) + the 5 new Forelands channel cells
+(`sources_2022-08_forelands/merged/`; every source face land|water). The Susitna got no channel (bare coastal
+cell). Same keys and executable as 04a; 08-01 → 08-11, `MAIN: DONE`, 37m41s. (The first launch stopped;
+a relaunch ~13:01 ran through.)
+
+Day 10, 04a / 04c / GLORYS (`compare_cook.py`, `cook_movie.mp4`):
+- Surface S: Forelands 26.4 / 25.2 / 24.9; Nikiski 26.5 / 25.2 / 25.3; Kalgin 28.4 / 28.3 / (GLORYS land);
+  Kamishak 29.6 / 29.6 / (land); Kachemak mouth 29.3 / 29.3 / 28.0.
+- Freshwater content (km³): north of the Forelands 17.07 / 15.36 / 15.36; north of Kalgin 29.33 / 29.10 / 26.93;
+  north of the lower section 47.62 / 47.38 / 46.19.
+- Just below the Forelands 04c matches GLORYS; from Kalgin down nothing changes in 10 days. The moved river
+  water sloshes with the tide within ~60–80 km of the Forelands and piles up north of Kalgin as before
+  (~2.2 km³ above GLORYS after 10 days). So the stall is not only the Forelands constriction: the mid inlet
+  does not flush either — consistent with ~no irreversible horizontal mixing (salt budget). GLORYS's own
+  river input to Cook Inlet is not known here.
