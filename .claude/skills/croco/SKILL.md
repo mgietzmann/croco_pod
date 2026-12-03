@@ -230,6 +230,21 @@ Each entry: what we ran, what went wrong, why, how we ended up running it.
   Any scheme with centred tracer advection (`TS_HADV_C4`, `TS_HADV_RSUP3`, …) is out wherever point
   sources bring salinity-0 water.
 
+### Don't judge a tidal estuary against a reference without tidal mixing
+
+- Ran: gulf 04a (4 km, FES tides, rivers), Cook Inlet surface salinity compared with GLORYS12 for a
+  month.
+- Went wrong: the model looked ~4 too salty in mid Cook Inlet, and we spent several runs (more
+  diffusivity, moved outlets, other advection) chasing that difference.
+- Why: GLORYS's Cook Inlet is strongly stratified, the model's is mixed top to bottom. Days 11–30
+  surface → bottom salinity at the Forelands: GLORYS 22.5 → 29.7, model 25.9 → 25.9. So GLORYS's
+  fresher surface comes from a fresh layer riding on salt water, which strong tidal mixing does not
+  allow. GLORYS12 is, as far as we know (not verified), run without tides; it is also coarser (1/12°)
+  and shallower there (18 m vs 30 m at the Forelands).
+- Ran it with: in tidally mixed areas, compare against observations (CTD casts, moorings) or a tidal
+  model, not a tideless reanalysis. Check the vertical structure (surface vs bottom salinity) of any
+  reference before using its surface values as a target.
+
 ## How this skill grows
 
 Entries are added only with the user's approval of the exact wording. Each must be reusable beyond one case,
