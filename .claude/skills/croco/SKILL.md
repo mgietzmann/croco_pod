@@ -182,6 +182,29 @@ Each entry: what we ran, what went wrong, why, how we ended up running it.
   files for NaN or fill on every wet cell and open edge (`make_inputs.py`). The files came out clean
   and 02a ran 31 days.
 
+### With WENO5 advection, DIAGNOSTICS_TS's hmix is not the numerical diffusion
+
+- Ran: gulf 04a_diag, `TS_HADV_WENO5`, `TS_DIF2` with `tnu2 = 0`, `SPONGE`, `DIAGNOSTICS_TS`, to
+  measure how much horizontal mixing the model does in Cook Inlet.
+- Went wrong: `salt_hmix` was zero everywhere except the sponge band at the open edges, though WENO5's
+  numerical diffusion is active everywhere.
+- Why: `step3d_t.F` stores only the centred (C6) part of horizontal advection in `TXadv/TYadv` and puts
+  the rest (WENO5 − C6, the numerical diffusion) into `THmix`. `t3dmix_S.F`, called because `TS_DIF2`
+  is on, then *assigns* `THmix` its explicit mixing, overwriting it. All terms are divided by the same
+  instantaneous cell volume.
+- Ran it with: numerical diffusion = `rate` − (`xadv` + `yadv` + `vadv` + `hmix` + `vmix` + `forc`),
+  exact cell by cell. Volume integrals of daily-averaged terms still carry the tide's covariance of
+  volume and term, so compare terms, don't read box totals as fluxes.
+
+### End the run at least one bulk record before the bulk file's last
+
+- Ran: gulf 04a month, `BULK_FLUX`, `end_date` 2022-09-01 00:00 = the last record of the HRRR bulk file.
+- Went wrong: it stopped 2 steps before the end with `GET_BULK - ERROR: requested time record 749
+  exceeds the last available`, without `MAIN: DONE`. The last daily average, written at the end, was
+  lost.
+- Ran it with: not rerun (the hourly output was complete). For the next runs: `end_date` at least one
+  bulk record (1 h for HRRR) before the bulk file's last, or a bulk file reaching past `end_date`.
+
 ## How this skill grows
 
 Entries are added only with the user's approval of the exact wording. Each must be reusable beyond one case,
