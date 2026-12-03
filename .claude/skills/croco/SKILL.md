@@ -67,6 +67,11 @@ Step-by-step guides for the steps above, in `guides/`. Read the one for a step b
   (e.g. HRRR-Alaska via `croco-hrrr-ak`), what CROCO's bulk code reads and its unit traps, the run
   config (`BULK_FLUX`, `BULK_LW`, `READ_PATM`, the `ANA_SMFLUX` trap), and the checks (surface drift vs
   the ocean source, SST vs buoys, flux maps, movie). Built from one case so far.
+- `guides/rivers.md`: freshwater point sources: GloFAS discharge with its drainage map, gauges,
+  temperature from glacier fraction, `croco-rivers` (placement, channels, carving drying coasts), the
+  run config, the checks (per-source freshening, freshwater budget with one reference salinity,
+  plumes, coastal current, estuary box budgets) and the figures to show the user. Built from one case
+  so far.
 
 ## Talking with the user
 
