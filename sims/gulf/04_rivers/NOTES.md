@@ -154,3 +154,57 @@ bulk file's last. Days 1-10 are identical to the 10-day run. Analyses: `run_anal
 6. Movies: `salinity_movie_25h.mp4` (hourly surface S, 25 h mean current direction), `atmos_movie.mp4`,
    `surface_movie.mp4`, `tide_movie*.mp4`. Mean sea level (25 h) −0.135 → +0.008 m. The 01-03 scripts'
    vertical Courant on carved cells is meaningless (original grid), as before.
+
+### Cook Inlet exchange (month run, `cook_exchange.py`; user: "it should at least get tidally mixed")
+
+Box budgets (freshwater vs S0 = 33; box = all water connected north of a cross-inlet section; what left
+= river inflow into the box − change in its freshwater content). Fluxes through the sections are not
+usable: ±1.5e6 m³/s of tide through the Forelands vs ~4e3 m³/s of rivers, and means over records
+holding no whole number of tidal cycles leave residuals of thousands of m³/s (first attempt: −8,900
+m³/s "net" through the Forelands; the hourly box volume change matched the section flux, corr 1.0).
+
+| Box (north of) | rivers in, 30 d | content change, model | left, model | content change, GLORYS |
+|---|---|---|---|---|
+| Forelands (60.75N) | 11.2 km³ (4,356 m³/s) | +8.0 (14.6 → 22.6) | 3.2 (28 %) | +0.5 (14.4 → 15.0) |
+| mid inlet, Kalgin (60.21N) | 13.1 km³ | +9.9 (26.1 → 36.0) | 3.1 (24 %) | +1.7 (25.7 → 27.4) |
+| lower inlet (59.56N) | 13.9 km³ | +5.9 (46.6 → 52.6) | 7.9 (57 %) | +3.1 (46.1 → 49.2) |
+
+- The model's upper inlet keeps ~72 % of its river water for the month and is still filling (export
+  past the Forelands 660 m³/s on days 1-10, ~1,400 m³/s later, against ~4,400 in). GLORYS's stays
+  near steady. GLORYS's own runoff into the inlet is not known here, so its numbers are a reference,
+  not the truth.
+- Between the mid and lower sections the model loses ~4 km³ of its starting freshwater over the
+  month: that water turns saltier (flushed by the ocean, not resupplied from up-inlet) — the
+  +4 vs GLORYS at Nikiski / west side by day 30.
+- Forelands tidal currents are strong and as in 03a: section-mean |vbar| up to 3.06 m/s, single cells
+  up to 3.48 m/s at springs (03a over days 1-10: within ~0.1 m/s). The weak tide is further up
+  (Anchorage range 6.75 vs 11.03 m observed).
+- Not determined: why the exchange past the Forelands is this weak. Open candidates: the under-tided
+  upper arms (4 km grid flats), and whether a 6-cell (22 km) Forelands section resolves the
+  exchange (vertical/lateral structure) at all.
+
+### Is horizontal mixing doing anything? (`04a_diag/`, `salt_budget.py`; user, 2026-12-03)
+
+Config: 04a + `DIAGNOSTICS_TS` (output only; daily-averaged salt budget terms, `croco_dia_avg.nc`),
+5 days from 08-01, `MAIN: DONE`, 22m43s. Horizontal mixing in 04a: `TS_DIF2` with `tnu2 = 0` (explicit
+diffusion only in the sponge), no `TS_DIF_SMAGO`; the only interior horizontal mixing of salt is the
+implicit numerical diffusion of `TS_HADV_WENO5`. Vertical: GLS k-ε, `Akt_bak = 0`.
+CROCO's own guidance (docs 2.1.3: advection 4.3.2, diffusion 5.2.2, croco.in 17.2): `TS_HADV_RSUP3`
+recommended for realistic runs ("strongly reduces diapycnal mixing"); no TNU2/TNU4 values, nothing on
+WENO5 + explicit diffusion, nothing on estuaries. `TS_DIF_SMAGO` (with `UV_VIS_SMAGO` on, diffusivity =
+the momentum Smagorinsky viscosity, `hmix_coef.F`), computed from the month run's currents: month mean
+127 m²/s at the Forelands, 138 upper inlet, 34 lower inlet (peaks 313-517).
+Diagnostic catch: with WENO5, `step3d_t.F` puts the WENO5 − C6 part (numerical diffusion) into THmix
+but `t3dmix_S.F` then overwrites THmix with the explicit mixing (sponge only); `salt_xadv/yadv` hold
+the centred (C6) part. So numerical diffusion = rate − all stored terms (exact cell by cell).
+
+Results, days 3-5 (PSU m³/s; box = water north of the Forelands):
+- Locally the model does mix horizontally: summed |numerical diffusion| over the box 3.2-4.0e5,
+  against |centred advection| 0.9-1.8e6 and |vertical mixing| 2.3-2.5e5.
+- Net across the box edge it does nothing for the exchange: −12,500, −8,100, −650 (slightly out of the
+  box, i.e. not down-gradient), where exporting the missing ~3,000 m³/s of freshwater needs about
+  +1e5 into the box. As an eddy diffusivity at the Forelands: −560 to −20 m²/s, against ~1,800 needed.
+  Part of the residual sits next to river heads (not only at the section): an upper bound on
+  anything numerical diffusion moves across the Forelands.
+- Net centred advection per box swings ±1e6 day to day with the tide (it carries the tidal volume
+  covariance of the daily-mean volume): not usable as an exchange flux.
