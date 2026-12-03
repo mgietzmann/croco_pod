@@ -75,7 +75,8 @@ def _initial_file(run: Path) -> Path:
 
 
 def freshwater_budget(run: Path, base: Path, src: Path):
-    """[(day, model km3, inflow km3)] per daily average: freshwater added by the run over the base."""
+    """[(day, model km3, inflow km3)] per daily average: freshwater added by the run over the base,
+    for the days both runs have (a longer run stops at the base's last day)."""
     a4 = xr.open_dataset(run / "croco_avg.nc", decode_times=False)
     a3 = xr.open_dataset(base / "croco_avg.nc", decode_times=False)
     grids = {}
@@ -96,7 +97,10 @@ def freshwater_budget(run: Path, base: Path, src: Path):
     acc = np.concatenate([[0], np.cumsum(0.5 * (qf[1:] + qf[:-1]) * 900.0)])
     out = []
     for d in range(nd):
-        k = int(np.argmin(abs(a3.scrum_time.values - float(a4.scrum_time[d]))))
+        gap = abs(a3.scrum_time.values - float(a4.scrum_time[d]))
+        k = int(np.argmin(gap))
+        if gap[k] > 3600.0:  # the base run has no average for this day: stop (no pairing across days)
+            break
         f = _content(a4, d, _clean(a4.zeta[d]), _clean(a4.salt[d]), *grids["run"])
         f -= _content(a3, k, _clean(a3.zeta[k]), _clean(a3.salt[k]), *grids["base"])
         out.append((d + 1, (f - start) / 1e9, float(np.interp(t0 + d + 0.5, fine, acc)) / 1e9))

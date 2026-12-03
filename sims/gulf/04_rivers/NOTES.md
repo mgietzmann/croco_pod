@@ -129,3 +129,28 @@ depths the max is 4.67, at (194, 88) near the Turnagain mouth sources; 03a 1.31)
 5. Tides vs NOAA: as 03a except Nikiski better (rms 0.48 → 0.32 m, corr 0.975 → 0.993). Anchorage
    still under-tided: range 5.55 m vs 10.02 m observed (03a 5.49): the step-00 grid averaging.
    Max |ubar| 5.71 m/s, upper Cook Inlet (03a 6.24, same area). Edge bands as 03a.
+
+### 04a, month (`04a_rivers/month/`, 2022-08-01 → 08-31 23:58, 6 ranks, 6954 s, 0.312 s/step)
+
+Stopped 2 steps before 09-01 00:00: `GET_BULK - ERROR: requested time record 749 exceeds the last
+available` (the HRRR file ends at 09-01 00:00 and CROCO wants the record after the end). Stable to the
+end; hourly output through 08-31 23:00, daily averages 08-01 → 08-30 (08-31's is written at the end,
+lost), restart 08-31 00:00. Accepted as is. Next time: end the run at least one bulk record before the
+bulk file's last. Days 1-10 are identical to the 10-day run. Analyses: `run_analyses_month.sh`.
+1. Against GLORYS (`rivers_glorys_maps.png`): surface S rms on the shelf (h < 200 m) 1.15 (day 10) →
+   1.52 (day 20) → 1.73 (day 30). Cook Inlet gets saltier than GLORYS through the month (+4 to +6 on
+   the west side and lower inlet by day 30). The Copper plume stays on its delta front, fresher than
+   GLORYS there; GLORYS has a fresh coastal band along the whole coast that 04a does not form.
+2. Seward line (`rivers_seward_days.png`): westward transport, inner 60 km, ~0 → 0.45–0.5 Sv from day 21;
+   inner-60 km surface S 0.3–0.6 above GLORYS from day 12 (day 30: 29.99 vs 29.62); a fresher band
+   (S < 28) right at the coast from day ~21.
+3. Buoys, mean / rms (°C), 04a month | 02a month: 46001 −0.43/0.47 | −1.07/1.11; 46078 −0.31/0.45 |
+   −1.24/1.45; 46077 +0.29/0.60 | +1.32/1.43; 46076 +0.01/0.62 | +0.73/0.97; 46061 −0.57/0.75 |
+   +0.76/1.05; 46060 −0.62/0.83 | +0.67/0.90.
+4. Slope transports vs GLORYS: 145.5W −7.4 to −7.9 vs −4.4 to −6.9 Sv (late month); 148W ~−14 vs ~−7.5
+   Sv by the end (model ~2x).
+5. Tides vs NOAA (hours 36-743): Seward 4.70/4.59 m range, corr 0.996; Nikiski 8.74/8.60, 0.995;
+   Anchorage 6.75/11.03 m, corr 0.933 (under-tided, the step-00 grid averaging).
+6. Movies: `salinity_movie_25h.mp4` (hourly surface S, 25 h mean current direction), `atmos_movie.mp4`,
+   `surface_movie.mp4`, `tide_movie*.mp4`. Mean sea level (25 h) −0.135 → +0.008 m. The 01-03 scripts'
+   vertical Courant on carved cells is meaningless (original grid), as before.
