@@ -86,7 +86,7 @@ def main() -> None:
     gsurf = [glo.surface_salt(d) for d in dates]
     for spot, (j, i) in cells.items():
         row = []
-        for k in (0, 4, nd - 1):
+        for k in sorted({0, min(4, nd - 1), nd - 1}):
             vals = [clean(a.salt[k, -1, j, i]) for a in avgs.values()]
             row.append(f"d{k + 1}: " + " / ".join(f"{float(v):5.1f}" for v in vals) + f" / {gsurf[k][j, i]:5.1f}")
         lines.append(f"   {spot:22s} " + "   ".join(row))
@@ -100,7 +100,7 @@ def main() -> None:
         boxes[name] = labels == labels[UPPER_CELL]
     for name, box in boxes.items():
         parts = []
-        for k in (0, 4, nd - 1):
+        for k in sorted({0, min(4, nd - 1), nd - 1}):
             vals = []
             for a in avgs.values():
                 vol = np.nan_to_num(layer_volume(a, clean(a.zeta[k]), h, area))

@@ -278,3 +278,45 @@ realistic runs): C4 centred advection + flow-dependent rotated hyperdiffusion, c
   undershoots set it off.
 - Decision (user): dead end — a scheme that drives river water below 0 salinity is not usable with
   rivers, whatever the mixing direction (along sigma is unphysical on slopes anyway).
+
+### 04e: 04a + TS_DIF_SMAGO with isopycnal mixing (`04e_smago/`, 3-day test; user 2026-12-04)
+
+What CROCO ships: no configuration sets `TS_DIF_SMAGO` by hand. `cppdefs_dev.h` turns it on itself only
+(a) with `TS_HADV_C4`: `TS_DIF2` + `TS_DIF_SMAGO` + `TS_MIX_ISO` (→ `TS_MIX_IMP`, `TS_MIX_ISO_FILT`), and
+(b) with the LES-style `UV_VIS_SMAGO_3D` (coefficient 0.05, Prandtl 0.3). The ESTUARY and TIDAL_FLAT test
+cases run WENO5, wet/dry, GLS and `TS_DIF2` with TNU2 = 0 (along sigma): zero explicit horizontal tracer
+diffusion, like 04a. With `UV_VIS_SMAGO` on, `TS_DIF_SMAGO` diffusivity = the momentum Smagorinsky viscosity
+(coefficient 0.1, hard-coded in `hmix_coef.F`).
+- First try, `TS_MIX_GEO` (level surfaces): blew up at step 4 (VMAX 712 m/s). CROCO switches on the implicit
+  vertical part (`TS_MIX_IMP`) for ISO and for TS_DIF4 + GEO, not for TS_DIF2 + GEO; the explicit vertical
+  part of the rotated Laplacian is unstable on thin sigma layers.
+- Then `TS_MIX_ISO` (CROCO's own pairing; active: WENO5, TS_DIF2, TS_DIF_SMAGO, TS_MIX_ISO, TS_MIX_IMP,
+  TS_MIX_ISO_FILT): 3 days `MAIN: DONE` (17 min, ~25 % slower than 04a_diag), surface S 0.11-32.52, never
+  < 0. So isopycnal rotation survives the drying flats with WENO5: points to RSUP3's centred advection, not
+  the rotation, as what broke 04d (not proven).
+- No effect: total horizontal mixing in the upper inlet (|cell sums|) 397k / 486k / 351k vs 04a 294k / 452k /
+  402k PSU m³/s; net across the Forelands −27.6k / −5.8k / −7.7k (04a −25.3k / −16.7k / −12.5k); Cook Inlet
+  surface S within 0.1 of 04a at every spot on day 3; freshwater north of the Forelands 15.09 vs 15.12 km³.
+  (With TS_MIX_ISO the explicit routine adds to THmix, so salt_hmix holds numerical + explicit together.)
+
+### Horizontal eddy diffusivity: where it stands (2026-12-04)
+
+- The model's horizontal mixing of salt is the WENO5 numerical diffusion plus any explicit term; vertical
+  mixing is GLS. Advection (incl. the tide) is reversible: the river water sloshes. The numerical diffusion is
+  locally as large as vertical mixing but carries ~no net salt across the Forelands (K ~0 vs ~1,800 m²/s the
+  freshwater budget asks for). Turbulence is far below 4 km or 2 km: an explicit eddy diffusivity is needed at
+  any affordable resolution (user).
+- Tried: constant TNU2 1000 along sigma (04b): export ×2, but shelf damaged (fresh coastal band diffused
+  offshore, slope currents ~×2; part likely the along-sigma direction, not separated). RSUP3 (04d): negative
+  salinity at river mouths, blew up — out. Smagorinsky + isopycnal (04e): stable, ~130 m²/s at the Forelands,
+  no effect.
+- No estuarine (gravitational) exchange in the model's Cook Inlet: the column is mixed top to bottom
+  (Forelands 25.86 / 25.86); the tide undoes any fresh-over-salt layer within hours (slumping ~0.14 m/s vs
+  mixing time ~2-3 h for K_z ~0.1 m²/s, assumed). Lateral exchange (fresher west side, the literature's picture)
+  needs across-inlet structure the 4 km grid barely has.
+- GLORYS is not a target there: its Cook Inlet is stratified (Forelands 22.5 → 29.7; likely tideless — not
+  verified). Literature: Forelands ~27, vertically mixed, fresher on the west side; our ~25.9 mixed is closer
+  than GLORYS (SKILL.md lesson).
+- Open: a spatially varying diffusivity (estuaries high, shelf low) needs a CROCO source edit; constant TNU2 with
+  isopycnal direction (now known stable) would separate direction from value in 04b's shelf damage; observations
+  (Aug 2022 AOOS CTD casts in lower Cook Inlet / Kachemak) not yet fetched.
