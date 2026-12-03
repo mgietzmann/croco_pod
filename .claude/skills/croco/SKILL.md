@@ -63,6 +63,10 @@ Step-by-step guides for the steps above, in `guides/`. Read the one for a step b
 - `guides/ocean_forcing.md`: large-scale currents from an ocean reanalysis (e.g. GLORYS): data for a
   region, initial and boundary files with croco_pytools, run config, and the checks (do the currents
   show up and stay: maps, transports, movie). Built from one case so far.
+- `guides/atmosphere.md`: surface wind, heating and freshwater through bulk formulas: the product
+  (e.g. HRRR-Alaska via `croco-hrrr-ak`), what CROCO's bulk code reads and its unit traps, the run
+  config (`BULK_FLUX`, `BULK_LW`, `READ_PATM`, the `ANA_SMFLUX` trap), and the checks (surface drift vs
+  the ocean source, SST vs buoys, flux maps, movie). Built from one case so far.
 
 ## Talking with the user
 
