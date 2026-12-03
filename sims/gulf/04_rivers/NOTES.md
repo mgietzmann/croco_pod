@@ -259,3 +259,22 @@ Day 10, 04a / 04c / GLORYS (`compare_cook.py`, `cook_movie.mp4`):
   (~2.2 km³ above GLORYS after 10 days). So the stall is not only the Forelands constriction: the mid inlet
   does not flush either — consistent with ~no irreversible horizontal mixing (salt budget). GLORYS's own
   river input to Cook Inlet is not known here.
+
+### 04d: 04a + TS_HADV_RSUP3 (`04d_rsup3/`; user 2026-12-04) — dead end
+
+One change from 04a: tracer advection `TS_HADV_WENO5` → `TS_HADV_RSUP3` (CROCO's recommendation for
+realistic runs): C4 centred advection + flow-dependent rotated hyperdiffusion, coefficient (1/12)|u|dx³
+(`hmix_coef.F`; Laplacian-equivalent ~700 m²/s at 2 m/s tidal currents, ~70 offshore). Active keys
+(log): `TS_HADV_RSUP3 TS_HADV_C4 TS_DIF4 TS_MIX_ISO TS_MIX_IMP TS_MIX_ISO_FILT DIF_COEF_3D`
+(our `TS_DIF2`, `TS_MIX_S` off), + `DIAGNOSTICS_TS`. 0.44 s/step (04a 0.31).
+- 1-day test: `MAIN: DONE`. (Its domain freshwater budget vs 03a is not meaningful: the base differs
+  in numerics too.)
+- 10 days: blew up at step 1570 (day 2.18): NaN, then `MPI_ERR_TRUNCATE` as the ranks went down.
+  From hour ~46 negative surface salinity at river mouths (Susitna −1.4 to −1.6, Copper delta −0.5 to
+  −0.75): the centred C4 face values undershoot next to the 0-salinity river water (0, 0, 0 | 20 →
+  face (0, 0) = [7·0 − (0 + 20)]/12 = −1.67); the hyperdiffusion does not keep up. At hour 51, S 259,
+  T 124 °C at (194, 88)–(194, 89), drying flats (h 1.3 / −0.1 m) by the Turnagain-mouth sources
+  (also the 04a max vertical Courant spot); not determined whether the isopycnal rotation or the
+  undershoots set it off.
+- Decision (user): dead end — a scheme that drives river water below 0 salinity is not usable with
+  rivers, whatever the mixing direction (along sigma is unphysical on slopes anyway).

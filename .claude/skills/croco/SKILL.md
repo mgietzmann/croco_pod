@@ -214,6 +214,22 @@ Each entry: what we ran, what went wrong, why, how we ended up running it.
 - Ran it with: not rerun (the hourly output was complete). For the next runs: `end_date` at least one
   bulk record (1 h for HRRR) before the bulk file's last, or a bulk file reaching past `end_date`.
 
+### Centred tracer advection drives salinity below 0 at river mouths
+
+- Ran: gulf 04d, 04a with `TS_HADV_WENO5` replaced by `TS_HADV_RSUP3` (CROCO's recommendation for
+  realistic runs), 128 river sources at salinity 0, wet/dry flats.
+- Went wrong: from hour ~46 the surface salinity went negative at river mouths (Susitna −1.4 to −1.6,
+  Copper delta −0.5 to −0.75). At hour 51 it blew up on drying flats next to the Turnagain-mouth
+  sources (S 259, T 124 °C, then NaN).
+- Why: RSUP3's advection is centred 4th order (`TS_HADV_C4`), and its face values undershoot next to a
+  sharp front. For cells 0, 0, 0 | 20 the face between two river cells gets
+  [7·(0 + 0) − (0 + 20)]/12 = −1.67. River water at 0 then goes below 0. RSUP3's hyperdiffusion didn't
+  keep up. Not determined: whether the undershoots or the isopycnal rotation on the near-zero-thickness
+  flat cells set off the blow-up.
+- Ran it with: back to `TS_HADV_WENO5`, which does not undershoot at fronts (04a never went below 0).
+  Any scheme with centred tracer advection (`TS_HADV_C4`, `TS_HADV_RSUP3`, …) is out wherever point
+  sources bring salinity-0 water.
+
 ## How this skill grows
 
 Entries are added only with the user's approval of the exact wording. Each must be reusable beyond one case,
