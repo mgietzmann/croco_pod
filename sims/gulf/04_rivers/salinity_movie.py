@@ -27,6 +27,7 @@ VIEWS = [  # title, box, arrow stride (cells)
 ]
 SLOW = 0.2  # m/s
 WINDOW = 25  # h, running mean for --tide-mean
+LABEL = "04a"  # run name in the title (callers may set it)
 
 
 def clean(a):
@@ -94,7 +95,7 @@ def main() -> None:
         hour = (float(surf.scrum_time[k]) - t0) / 3600
         day = np.datetime64("2022-08-01T00") + np.timedelta64(round(hour), "h")
         what = f"{WINDOW} h mean current direction" if tide_mean else "current direction"
-        fig.suptitle(f"04a surface salinity and {what} (arrows: black >= {slow} m/s, grey slower), "
+        fig.suptitle(f"{LABEL} surface salinity and {what} (arrows: black >= {slow} m/s, grey slower), "
                      f"{str(day).replace('T', ' ')}:00 UTC")  # fmt: skip
         fig.savefig(frames / f"f{n_frame:04d}.png", dpi=70)
         plt.close(fig)
