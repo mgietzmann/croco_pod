@@ -110,3 +110,31 @@ Susitna 7 cells × 363 m³/s, all 7 carved (5–8 cells each, to 5.9–12.2 m): 
 block ~10 m deep in the Susitna Flats. Checked by eye with `plot_inlets.py` → `sources_2022-08b/
 inlets.png` (Susitna, Copper, Knik/Turnagain, west Cook Inlet): user "all looks good".
 Run = 04a with the 04b sources; 3 days, 12 ranks.
+
+Result: `MAIN: DONE`, 3 days, 5,745 s wall (96 min). **No negative salinity**: surface hourly minimum
+0.00 (04a −4.15, in 17 cells, 61/72 h), daily means over all levels ≥ 0.05 (04a −0.30). Checks
+(`check_sources.out`): freshwater budget day 1 1.39, day 2 1.24, day 3 1.14; since day 1: 1.16 (day 2),
+1.07 (day 3) (04a 1.13 / 1.06); no coastal cell dries; 49 of 161 flagged, the same small rivers as 04a
+(573 m³/s together); the 7 Susitna cells are not flagged.
+
+### 04c (`04_rivers/04c_15days/`): 15 days of 04b (user, 2026-12-04, overnight)
+
+User: "so long as things don't blow up feel free to run a 10-15 day run afterwards". Same build and
+executable as 04b, end 2022-08-16 (restart written at day 10). Chained by `run_04c.sh`: starts only if
+04b ends with `MAIN: DONE` and no `BLOW` (log `run_04c.log`). ~8 h expected.
+Note: the carve's wet reference covers only 08-01..08-04; cells that first dry on the bigger tides
+later in the run are not carved.
+Started 04:04 UTC 2026-12-04 (04b clean).
+
+Result: `MAIN: DONE`, 15 days (to 2022-08-16), 28,676 s wall (478 min, 1.33 s/step), restart at day
+10 and end. No blow-up. Surface temperature in the daily means 1.07–21.78 °C.
+- Salinity: daily means over all levels ≥ 0.00. Hourly surface S below 0 in 3 cells, 6 of 360 hours,
+  all in days 8.5–11 (hours 204–262; the spring tides around the 2022-08-11 full moon, larger than the
+  3-day wet reference saw):
+  - Copper delta, 60.414N 145.534W (h 1.4) and 60.396N 145.534W (h 1.0), hours 204–205 and 228–229,
+    minimum −2.27; ~4 km from source R60.425N145.525W (65.5 m³/s).
+  - Susitna delta, 61.367N 150.638W (h 5.8), hours 237 and 262, minimum −0.48; ~4 km from Susitna 5/7.
+- Drying: one source coastal cell gets shallower than 0.2 m: Susitna 5/7 (61.331N 150.638W, carved to
+  5.85 m), 4 of 360 hours, from hour 237. All others stay wet.
+- `check_sources.py` stops after the 3-day output (its no-river base, 2 km 03a, has 72 hours), so no
+  freshwater budget past day 3. A 15-day budget needs a 15-day no-river run.
