@@ -234,8 +234,8 @@ with its `why`.
    no original model water outside its coastal cell's 3 × 3, and must be ≥ 3 cells from an open edge;
    it may touch or join other sources' channels. The land cell beyond each channel's head is kept
    land (it carries the face). Shorter channels are listed; a source with no valid face stops the run,
-   except (added 2026-12-03 for the gulf 2 km Copper delta, while the user was away; PENDING USER
-   REVIEW): if all its land faces are reserved by other sources (a concave corner of a delta row:
+   except (added 2026-12-03 for the gulf 2 km Copper delta, while the user was away; user OK
+   2026-12-04): if all its land faces are reserved by other sources (a concave corner of a delta row:
    two coastal cells share one land cell), a source holding one of them that has another free face
    (by the same up-river rule) moves there, and the blocked source takes the freed cell. Only
    reached where the run used to stop, so earlier builds are unchanged. Delta cells (same addition):

@@ -51,8 +51,8 @@ RSUP3). Folder layout mirrors `sims/gulf`, so the relative paths in the configs 
 - First try stopped: `Copper 1/26 at (351, 322): no free land face to reserve`. At 2 km the delta
   coast is jagged: two coastal cells at a concave corner share one land cell, and one land cell
   can carry only one face. (Moving the delta box's east edge by 0.8 km just hit the next corner.)
-- croco-rivers changed (alligator `rivers.py`, design `rivers.md` step 6, marked PENDING USER
-  REVIEW; 2 tests added, 86 pass):
+- croco-rivers changed (alligator `rivers.py`, design `rivers.md` step 6, user OK
+  2026-12-04 after the fact; 2 tests added, 86 pass):
   1. after placing every river, coastal cells are matched to distinct land 4-neighbours (largest
      matching; cells with any non-delta river first and always kept). A delta cell left without a
      land cell of its own is dropped and that delta's flow is spread over its other cells.
