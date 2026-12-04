@@ -111,6 +111,11 @@ the Knik's), deepened to that cell's depth; carved cells take that cell's initia
 `carve_max_cells` limits the reach; past it the run stops, so a long carve is a decision (gulf: upper
 Knik Arm, 15 cells to 5.4 m, user: "the channel is what we want here").
 
+The wet reference only knows the tides it saw. gulf_2km carved from a 3-day run (Aug 1–4, 2022); in the
+15-day 04c, the spring tides of days 8–11 dried one Susitna delta cell (4 h) and took the surface salinity
+below 0 in 3 cells (6 h, minimum −2.27) at the Copper and Susitna deltas. For a run longer than the
+reference, take a reference that covers the spring tides of the run.
+
 ### 2.4 Run config
 
 Change from the base: `PSOURCE`, `PSOURCE_NCFILE` (stock `PSOURCE_NCFILE_TS` follows: time-varying

@@ -226,9 +226,23 @@ Each entry: what we ran, what went wrong, why, how we ended up running it.
   [7·(0 + 0) − (0 + 20)]/12 = −1.67. River water at 0 then goes below 0. RSUP3's hyperdiffusion didn't
   keep up. Not determined: whether the undershoots or the isopycnal rotation on the near-zero-thickness
   flat cells set off the blow-up.
-- Ran it with: back to `TS_HADV_WENO5`, which does not undershoot at fronts (04a never went below 0).
-  Any scheme with centred tracer advection (`TS_HADV_C4`, `TS_HADV_RSUP3`, …) is out wherever point
+- Ran it with: back to `TS_HADV_WENO5`, which undershoots far less but is not free of it (see the next
+  lesson). Any scheme with centred tracer advection (`TS_HADV_C4`, `TS_HADV_RSUP3`, …) is out wherever point
   sources bring salinity-0 water.
+
+### Spread a big river over several faces: WENO5 also goes below 0 at a single-face mouth
+
+- Ran: gulf_2km 04a, `TS_HADV_WENO5`, the Susitna (2,541 m³/s, salinity 0) through one face into a carved
+  channel on the Susitna Flats.
+- Went wrong: the hourly surface salinity went below 0 in 17 cells next to the channel, in 61 of 72 hours,
+  down to −4.15. Daily means went down to −0.30. The 4 km 04a had the same thing, smaller (−0.87 in one
+  cell), and nobody noticed it.
+- Why: WENO5 is not positivity-preserving. A large flow through one face keeps a sharp front of salinity-0
+  water against tidal flats that keep wetting and drying, and the scheme undershoots there. Not determined:
+  how much comes from the wet/dry cells themselves.
+- Ran it with: the Susitna as a delta over 7 coastal cells (363 m³/s each, croco-rivers `delta` override).
+  04b, 3 days: surface minimum 0.00 and daily means ≥ 0.05. After any river run, check the salinity minimum
+  in the surface file, leaving out the −999 dry cells.
 
 ### Don't judge a tidal estuary against a reference without tidal mixing
 
