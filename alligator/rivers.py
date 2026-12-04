@@ -841,6 +841,58 @@ def _delta_parts(river: _River, coast: _Coast, w: _World) -> list[_Part]:
             for k, c in enumerate(cells)]  # fmt: skip
 
 
+def _drop_faceless_delta_cells(parts: list[_Part], wet: np.ndarray) -> list[_Part]:
+    """Every source cell needs a land 4-neighbour of its own for its face (Behaviour 6). Match
+    the coastal cells of all parts to distinct land cells (largest matching; cells holding any
+    non-delta part first, and those stay matched). A cell holding only delta parts that is left
+    out (e.g. two cells at a concave corner sharing one land cell) is dropped, and each such
+    delta's flow is spread again over its remaining cells. Nothing changes when all match."""
+    ny, nx = wet.shape
+
+    def lands(c):
+        return [(c[0] + dj, c[1] + di) for dj, di in FOUR
+                if 0 <= c[0] + dj < ny and 0 <= c[1] + di < nx and not wet[c[0] + dj, c[1] + di]]  # fmt: skip
+
+    cells = list(dict.fromkeys(p.cell for p in parts))
+    delta_only = {c for c in cells
+                  if all(p.river.delta is not None for p in parts if p.cell == c)}  # fmt: skip
+    owner: dict = {}
+
+    def assign(c, seen) -> bool:
+        for f in lands(c):
+            if f in seen:
+                continue
+            seen.add(f)
+            if f not in owner or assign(owner[f], seen):
+                owner[f] = c
+                return True
+        return False
+
+    for c in [c for c in cells if c not in delta_only] + [
+        c for c in cells if c in delta_only
+    ]:
+        assign(c, set())
+    matched = set(owner.values())
+    drop = {c for c in delta_only if c not in matched}
+    if not drop:
+        return parts
+    kept = [p for p in parts if p.cell not in drop]
+    for river in {id(p.river): p.river for p in parts if p.cell in drop}.values():
+        mine = [p for p in kept if p.river is river]
+        if not mine:
+            raise ValueError(
+                f"delta of {river.id}: no cell with a land face of its own"
+            )
+        n, base = len(mine), river.name or river.id
+        for k, p in enumerate(mine):
+            p.name, p.flow, p.glofas = (
+                f"{base} {k + 1}/{n}",
+                river.flow / n,
+                river.glofas / n,
+            )
+    return kept
+
+
 def _mouth_parts(river: _River, w: _World) -> list[_Part]:
     """Mouths: flows from their gauges, else GloFAS split evenly; GloFAS shared like the flows."""
     n = len(river.mouths)
@@ -1072,18 +1124,29 @@ def _face(head: tuple[int, int], beyond: tuple[int, int]) -> tuple[int, int, int
     return head[1], max(head[0], beyond[0]), 1, -dj
 
 
-def _reserve(
-    s: _Source, owner: int, spec, land: _Land, w: _World, coslat: float
-) -> None:
-    """Reserve the source's land face: the land 4-neighbour of its coastal cell pointing most
-    up-river (or the first exact channel cell), not already reserved by another source."""
+def _face_options(cell, spec, land: _Land) -> list[tuple[int, int]]:
+    """Free land faces of a coastal cell: its land 4-neighbours (or the first exact channel cell)
+    that no other source has reserved."""
     ny, nx = land.wet.shape
     if isinstance(spec, list) and spec:
         options = [(int(spec[0][0]), int(spec[0][1]))]
     else:
-        options = [(s.cell[0] + dj, s.cell[1] + di) for dj, di in FOUR]
+        options = [(cell[0] + dj, cell[1] + di) for dj, di in FOUR]
     options = [c for c in options if 0 <= c[0] < ny and 0 <= c[1] < nx]
-    options = [c for c in options if not land.base[c] and c not in land.reserved]
+    return [c for c in options if not land.base[c] and c not in land.reserved]
+
+
+def _reserve(
+    s: _Source, owner: int, spec, land: _Land, w: _World, coslat: float, others=()
+) -> None:
+    """Reserve the source's land face: the land 4-neighbour of its coastal cell pointing most
+    up-river (or the first exact channel cell), not already reserved by another source.
+    If every land face is taken (a concave corner of a delta row: two coastal cells share one
+    land cell), a source holding one of them that has another free face moves there and frees it
+    (`others`: (source, spec) by owner, of the sources already reserved)."""
+    options = _face_options(s.cell, spec, land)
+    if not options and not isinstance(spec, list):
+        options = _free_by_moving(s.cell, land, w, coslat, others)
     if not options:
         raise ValueError(
             f"source {s.main.river.id} ({s.main.name}) at {s.cell}: no free land face to "
@@ -1092,6 +1155,42 @@ def _reserve(
     land.reserved[
         max(options, key=lambda c: _towards(s.cell, c, s.main.up, w.lon, w.lat, coslat))
     ] = owner
+
+
+def _free_by_moving(
+    cell, land: _Land, w: _World, coslat: float, others, seen=None
+) -> list:
+    """Land 4-neighbours of `cell` freed by moving their owner to another free face of its own,
+    best up-river first; if it has none, by freeing one of its land neighbours the same way
+    (a chain of moves, each cell visited once)."""
+    seen = set() if seen is None else seen
+    ny, nx = land.wet.shape
+    for dj, di in FOUR:
+        c = (cell[0] + dj, cell[1] + di)
+        if (
+            not (0 <= c[0] < ny and 0 <= c[1] < nx)
+            or land.base[c]
+            or c not in land.reserved
+            or c in seen
+        ):
+            continue
+        seen.add(c)
+        o = land.reserved[c]
+        src, spec = others[o]
+        if isinstance(spec, list):
+            continue
+        alt = _face_options(src.cell, spec, land)
+        if not alt:
+            alt = _free_by_moving(src.cell, land, w, coslat, others, seen)
+        if alt:
+            best = max(
+                alt,
+                key=lambda a: _towards(src.cell, a, src.main.up, w.lon, w.lat, coslat),
+            )
+            del land.reserved[c]
+            land.reserved[best] = o
+            return [c]
+    return []
 
 
 def _beyond(cell, channel: list) -> tuple[int, int]:
@@ -1125,8 +1224,9 @@ def _cut_channels(
     the faces; returns the new wet mask."""
     land = _Land.from_mask(w.mask)
     specs = [_channel_spec(s, cfg["channel_cells"]) for s in sources]
-    for k, (s, spec) in enumerate(zip(sources, specs)):
-        _reserve(s, k, spec, land, w, coast.coslat)
+    others = list(zip(sources, specs))
+    for k, (s, spec) in enumerate(others):
+        _reserve(s, k, spec, land, w, coast.coslat, others)
     for k, (s, spec) in enumerate(zip(sources, specs)):
         if isinstance(spec, list):
             s.channel, s.want = _exact_channel(spec, s.cell, land, k), len(spec)
@@ -1273,7 +1373,7 @@ def _compute(cfg: dict) -> _Result:
     if not kept:
         raise ValueError("no river kept")
     coast = _Coast.from_mask(w.mask, w.lon, w.lat)
-    parts = _place(kept, coast, w)
+    parts = _drop_faceless_delta_cells(_place(kept, coast, w), w.mask)
     own = _own_sites(cfg, w, found)
     for p in parts:
         p.temp, p.temp_from = _part_temperature(p, own, cfg, w)

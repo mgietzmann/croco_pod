@@ -24,6 +24,7 @@ import json
 import socket
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import netCDF4
 import numpy as np
@@ -507,6 +508,73 @@ def test_reserved_cell_not_taken_by_another_source():
     land.reserved[(4, 3)] = 1
     assert not land.can_cut(4, 3, (3, 2), [], owner=0)
     assert land.can_cut(4, 3, (3, 3), [], owner=1)
+
+
+def test_concave_corner_moves_a_neighbour_to_its_other_face():
+    # A = (5, 5) has one land neighbour, (6, 5); B = (6, 4) reserves it first (target east),
+    # then A finds it taken: B moves to its next-best free face and A gets (6, 5)
+    wet = np.zeros((12, 12), bool)
+    wet[:6, :] = True
+    wet[6, 4] = True
+    lon, lat = np.meshgrid(np.arange(12) * 0.1, 60 + np.arange(12) * 0.1)
+    land = rv._Land.from_mask(wet)
+    w = SimpleNamespace(lon=lon, lat=lat)
+    coslat = np.cos(np.deg2rad(60.5))
+
+    def source(cell, up):
+        main = SimpleNamespace(up=up, name="x", river=SimpleNamespace(id=f"R{cell}"))
+        return SimpleNamespace(cell=cell, main=main)
+
+    b, a = source((6, 4), (60.6, 1.5)), source((5, 5), (61.0, 0.5))
+    others = [(b, 2), (a, 2)]
+    rv._reserve(b, 0, 2, land, w, coslat, others)
+    assert land.reserved == {(6, 5): 0}
+    rv._reserve(a, 1, 2, land, w, coslat, others)
+    assert land.reserved[(6, 5)] == 1
+    assert [c for c, o in land.reserved.items() if o == 0] in ([(7, 4)], [(6, 3)])
+    # no other free face for the holder: still an error
+    land2 = rv._Land.from_mask(wet)
+    land2.reserved[(6, 5)] = 0
+    land2.reserved[(7, 4)] = 2
+    land2.reserved[(6, 3)] = 3
+    blocked = SimpleNamespace(cell=(0, 0), main=a.main)
+    others3 = [*others, ([(7, 4)], None), ([(6, 3)], None)]
+    others3[2], others3[3] = (
+        (blocked, [(7, 4)]),
+        (blocked, [(6, 3)]),
+    )  # exact channels: fixed
+    with pytest.raises(ValueError, match="no free land face"):
+        rv._reserve(a, 1, 2, land2, w, coslat, others3)
+
+
+def test_delta_cell_sharing_its_only_land_cell_is_dropped():
+    # (5, 5) and (6, 4) both have the single land neighbour (6, 5)
+    wet = np.zeros((12, 12), bool)
+    wet[:6, :] = True
+    wet[6, :5] = True
+    wet[7, :5] = True
+
+    def part(cell, river):
+        return SimpleNamespace(cell=cell, river=river, name="", flow=None, glofas=None)
+
+    delta = SimpleNamespace(id="D", name="Delta", delta={}, flow=np.array([30.0]),
+                            glofas=np.array([3.0]))  # fmt: skip
+    other = SimpleNamespace(id="R", name=None, delta=None)
+    # the other river's cell (6, 4) keeps the land cell; the delta's (5, 5) is dropped and the
+    # delta's flow goes to its remaining cells
+    parts = [
+        part((5, 5), delta),
+        part((5, 7), delta),
+        part((5, 8), delta),
+        part((6, 4), other),
+    ]
+    kept = rv._drop_faceless_delta_cells(parts, wet)
+    assert [p.cell for p in kept] == [(5, 7), (5, 8), (6, 4)]
+    assert [p.name for p in kept[:2]] == ["Delta 1/2", "Delta 2/2"]
+    assert kept[0].flow[0] == 15.0 and kept[1].glofas[0] == 1.5
+    # all cells matched: nothing changes
+    parts = [part((5, 7), delta), part((5, 8), delta)]
+    assert rv._drop_faceless_delta_cells(parts, wet) is parts
 
 
 def test_channels_may_touch_other_channels_not_original_water():

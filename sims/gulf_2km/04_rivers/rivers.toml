@@ -1,0 +1,86 @@
+# croco-rivers config for gulf_2km: copy of sims/gulf/04_rivers/rivers.toml on the 2 km grid (paths unchanged: same layout).
+grid = "../00_grid_rest/croco_grd.nc"
+initial = "../02_currents/croco_ini_mercator_Y2022M08.nc"   # patched for new water cells
+glofas = "../../../data/rivers/gulf_of_alaska/raw/glofas/glofas_v4_ALL.nc"
+ldd = "../../../data/rivers/gulf_of_alaska/raw/glofas_aux/ldd_glofas_v4_0.nc"
+uparea = "../../../data/rivers/gulf_of_alaska/raw/glofas_aux/uparea_glofas_v4_0.nc"
+glacier = "../../../data/rivers/gulf_of_alaska/glacier_fraction_glofas.nc"
+start = "2022-07-31"          # records from the day before the run
+end = "2022-09-01"
+select_period = ["2022-08-01", "2022-08-31"]   # mean flow used to rank rivers
+share = 0.90
+origin = "1900-01-01"
+channel_cells = 2
+channel_min_depth = 2.0       # m
+extend_days = 2               # hold a gauge series' last value this many days past its end
+wet_reference = "../03_atmosphere/03a_atmosphere/croco_surf.nc"   # gulf_2km: hourly zeta of the 3-day no-river 2 km run
+carve_max_cells = 32           # gulf_2km: same distance as 4 km (16 cells x 4 km = 64 km)
+
+# USGS gauges replacing GloFAS for the river each matches (NOTES.md decision 1).
+# Knik and Matanuska match the same GloFAS end cell (added); the mouths override below splits them.
+[[gauge]]
+name = "Copper"
+usgs = "../../../data/rivers/gulf_of_alaska/raw/usgs/dv_00060_2022-07-25_2022-09-05.json"
+site = "15214000"
+lat = 60.6717
+lon = -144.7447
+area_km2 = 62237.5
+
+[[gauge]]
+name = "Kenai"
+usgs = "../../../data/rivers/gulf_of_alaska/raw/usgs/dv_00060_2022-07-25_2022-09-05.json"
+site = "15266300"
+lat = 60.4775
+lon = -151.0794
+area_km2 = 5231.8
+
+[[gauge]]
+name = "Knik"
+usgs = "../../../data/rivers/gulf_of_alaska/raw/usgs/dv_00060_2022-07-25_2022-09-05.json"
+site = "15281000"
+lat = 61.5045
+lon = -149.0328
+area_km2 = 3159.8
+
+[[gauge]]
+name = "Matanuska"
+usgs = "../../../data/rivers/gulf_of_alaska/raw/usgs/dv_00060_2022-07-25_2022-09-05.json"
+site = "15284000"
+lat = 61.6086
+lon = -149.0731
+area_km2 = 5335.4
+
+[temperature]                 # NOTES.md decision 2
+series = "../../../data/rivers/gulf_of_alaska/raw/usgs/dv_00010_2022-07-25_2022-09-05.json"
+own = { "15266300" = 5231.8, "15284000" = 5335.4, "15290000" = 160.6 }   # site = area km2
+glacial_site = "15284000"     # Matanuska
+non_glacial_site = "15294005" # Willow Creek
+glacial_fraction = 0.05
+salinity = 0.0
+
+[review]                      # extra zoom windows for the maps (the whole grid is always drawn)
+zoom = [ { name = "Cook Inlet", lon = [-154.5, -149.0], lat = [59.0, 61.7] },
+         { name = "Prince William Sound + Copper", lon = [-149.0, -144.0], lat = [59.7, 61.4] },
+         { name = "Kodiak + Shelikof", lon = [-156.0, -151.5], lat = [56.5, 59.2] } ]
+label_min_flow = 30           # m3/s: label sources at least this big on zooms
+
+[[override]]
+river = "R60.475N144.775W"    # Copper
+delta = { lon = [-145.45, -144.90], lat = [60.25, 60.50] }
+why = "user: evenly spread delta on the map (2026-12-02); span of the distributary mouths in GNIS"
+
+[[override]]
+river = "R61.475N149.325W"    # GloFAS joins the Knik and Matanuska
+mouths = [ { name = "Knik", lat = 61.4708, lon = -149.4064, up_lat = 61.4256, up_lon = -148.6319, gauge = "15281000" },
+           { name = "Matanuska", lat = 61.4969, lon = -149.2697, up_lat = 61.7908, up_lon = -147.4853, gauge = "15284000" } ]
+why = "two rivers with own mouths and gauges (GNIS mouths, USGS flows)"
+
+[[override]]
+river = "R60.675N148.475W"
+merge_into = "R60.775N148.475W"
+why = "shares its only land face with R60.775N148.475W (western Prince William Sound); user: merge (2026-12-02)"
+
+[[override]]
+river = "R61.275N150.575W"    # Susitna
+delta = { lon = [-150.70, -150.48], lat = [61.15, 61.35] }
+why = "user (2026-12-04): spread over a delta; 2 km 04a had S < 0 (to -4.15) with all 2,541 m3/s through one face. Span: GNIS delta islands Barrel 150.634W, Big 150.620W, Delta 150.552W and the mouth point 150.576W; Ivan River (150.734W) stays its own"
