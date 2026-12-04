@@ -138,3 +138,19 @@ Result: `MAIN: DONE`, 15 days (to 2022-08-16), 28,676 s wall (478 min, 1.33 s/st
   5.85 m), 4 of 360 hours, from hour 237. All others stay wet.
 - `check_sources.py` stops after the 3-day output (its no-river base, 2 km 03a, has 72 hours), so no
   freshwater budget past day 3. A 15-day budget needs a 15-day no-river run.
+
+## Cook Inlet mixing: 2 km 04c vs 4 km 04a month, days 1-15 (user, 2026-12-04)
+
+`analysis/cook_any_grid.py`: runs the 4 km `cook_exchange.py` / `estuarine.py` with sections found on any grid
+at the same face latitudes (on the 4 km grid: Forelands and upper cell identical to the originals; mid/lower
+sections drop 1-3 half-dry west faces), plus `cross` (depth-mean S across each section). Both grids run through
+it, days 6-15 means. `cook_exchange.py` itself needs ≥ 20 days, so the box budgets were done with its
+functions for days 5/10/15. Rivers differ slightly (2 km: Susitna delta); totals the same (4,356 / 4,381 m³/s
+north of the Forelands).
+- Lateral (side-to-side) exchange at the Forelands, as freshwater (+ = up-inlet): 2 km −900 m³/s, 4 km +44
+  (≈ 0). Mid inlet: −829 vs −129. Vertical exchange ≈ 0 at both (column mixed: top / bottom 26.80 / 26.87).
+- Across the Forelands (depth-mean S, west → east): 2 km 26.0 26.6 26.9 27.1 27.0 … 26.5 (fresh at both
+  shores, west edge freshest, saltier west-centre); 4 km 26.5 26.6 26.5 26.5 26.4 26.2 (flat). Mid inlet: both
+  fresher on the east (Kenai) side, saltier middle.
+- Upper inlet (north of the Forelands), share of river water that has left: day 5 10 % (4 km 23 %), day 10
+  17 % (23 %), day 15 28 % (26 %); days 10-15 export ~2,100 m³/s vs ~1,400 (of ~4,400 in). Both still filling.
