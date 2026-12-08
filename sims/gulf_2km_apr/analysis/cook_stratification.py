@@ -10,8 +10,13 @@
 Cells dry in more than 10 % of the hours (hourly surface file) are left out: on the flats a daily mean
 mixes wet and dry hours.
 
-Usage: python cook_stratification.py -> files in this folder
+With --whole: the maps (1, 2) for the whole model grid instead of Cook Inlet, plus the share of the
+area that is stratified on each side of the 2.7 contour -> gulf_strat_maps.png, gulf_stratification.txt.
+
+Usage: python cook_stratification.py [--whole] -> files in this folder
 """
+
+import sys
 
 from pathlib import Path
 
@@ -32,6 +37,7 @@ SPRINGS = (16, 20)  # daily-average records [start, end): Apr 17-20
 NEAPS = (8, 12)  # Apr 9-12
 DSIG = 0.5  # [kg/m3] "stratified" threshold along the channel
 SH_CRIT = 2.7
+SHELF = 200.0  # [m] --whole: only cells this deep or shallower
 CHANNEL = [(61.22, -150.05), (61.05, -150.6), (60.75, -151.5), (60.4, -151.75), (60.0, -152.0),
            (59.6, -152.2), (59.25, -152.1), (59.05, -151.98)]  # Anchorage -> Kennedy Entrance
 ACROSS = {"60.75N (Forelands)": 60.75, "60.0N": 60.0, "59.6N": 59.6}
@@ -55,12 +61,14 @@ def clean(a):
 
 
 def box_indices(lat, lon):
+    if BOX is None:  # whole grid, less the outer ring (faces on both sides of each cell needed)
+        return 1, lat.shape[0] - 1, 1, lat.shape[1] - 1
     inbox = (lon >= BOX[0]) & (lon <= BOX[1]) & (lat >= BOX[2]) & (lat <= BOX[3])
     jj, ii = np.where(inbox)
     return jj.min(), jj.max() + 1, max(ii.min(), 1), ii.max() + 1
 
 
-def load():
+def load(levels=slice(None)):
     with netCDF4.Dataset(GRID) as g:
         g.set_auto_mask(False)
         lat, lon, h, mask = g["lat_rho"][:], g["lon_rho"][:], g["h"][:], g["mask_rho"][:] > 0
@@ -70,8 +78,8 @@ def load():
     for run in RUNS:
         with netCDF4.Dataset(run / "croco_avg.nc") as d:
             d.set_auto_mask(False)
-            T.append(clean(d["temp"][:, :, j0:j1, i0:i1]))
-            S.append(clean(d["salt"][:, :, j0:j1, i0:i1]))
+            T.append(clean(d["temp"][:, levels, j0:j1, i0:i1]))
+            S.append(clean(d["salt"][:, levels, j0:j1, i0:i1]))
             Z.append(clean(d["zeta"][:, j0:j1, i0:i1]))
             hc, cs_r = float(d["hc"][:]), np.asarray(d["Cs_rho"][:], dtype=float)
         with netCDF4.Dataset(run / "croco_surf.nc") as d:
@@ -142,19 +150,20 @@ def across_path(D, lat0):
 # --- figures ---------------------------------------------------------------
 
 
-def map_axes(ax, title):
+def map_axes(ax, title, D):
     ax.set_facecolor("0.8")
-    ax.set_xlim(BOX[0], BOX[1])
-    ax.set_ylim(BOX[2], BOX[3])
-    ax.set_aspect(1 / np.cos(np.radians(60.2)))
+    box = BOX or (D["lon"].min(), D["lon"].max(), D["lat"].min(), D["lat"].max())
+    ax.set_xlim(box[0], box[1])
+    ax.set_ylim(box[2], box[3])
+    ax.set_aspect(1 / np.cos(np.radians(0.5 * (box[2] + box[3]))))
     ax.set_title(title, fontsize=9)
 
 
-def fig_maps(D, sh, path):
+def fig_maps(D, sh, path, name="cook", figsize=(15, 14)):
     periods = {"month Apr 1-29": (0, None), "neaps Apr 9-12": NEAPS, "springs Apr 17-20": SPRINGS}
     rows = [("sig", "σ bottom − surface [kg/m³]", 0, 3, "viridis"),
             ("S", "S bottom − surface", 0, 4, "viridis"), ("T", "T surface − bottom [°C]", -1, 1, "RdBu_r")]
-    fig, axs = plt.subplots(3, 3, figsize=(15, 14), constrained_layout=True)
+    fig, axs = plt.subplots(3, 3, figsize=figsize, constrained_layout=True)
     for r, (var, label, vmin, vmax, cmap) in enumerate(rows):
         for c, (pname, span) in enumerate(periods.items()):
             a = period_mean(D[var], span)
@@ -164,12 +173,16 @@ def fig_maps(D, sh, path):
             if var == "sig":
                 ax.contour(D["lon"], D["lat"], np.where(D["out"], np.nan, sh), [SH_CRIT], colors="r",
                            linewidths=1.2)
-                ax.plot(D["lon"][path[0], path[1]], D["lat"][path[0], path[1]], "w-", lw=0.8)
-            map_axes(ax, f"{label}, {pname}")
+                if path is not None:
+                    ax.plot(D["lon"][path[0], path[1]], D["lat"][path[0], path[1]], "w-", lw=0.8)
+            map_axes(ax, f"{label}, {pname}", D)
         fig.colorbar(pc, ax=axs[r], shrink=0.8)
-    fig.suptitle("Cook Inlet stratification, April 2022 (daily means). Red: log10(h/U³) = 2.7 "
-                 "(Simpson–Hunter; mixed on the low side). White: channel section. Grey: land or dry > 10 %.")
-    fig.savefig(HERE / "cook_strat_maps.png", dpi=90)
+    where = "Cook Inlet" if name == "cook" else f"Whole grid, shelf (h <= {SHELF:.0f} m),"
+    fig.suptitle(f"{where} stratification, April 2022 (daily means).\nRed: log10(h/U³) = 2.7 "
+                 "(Simpson–Hunter; mixed on the low side). "
+                 + ("White: channel section. Grey: land or dry > 10 %." if path is not None
+                    else f"Grey: land, dry > 10 %, or deeper than {SHELF:.0f} m."))
+    fig.savefig(HERE / f"{name}_strat_maps.png", dpi=90)
     plt.close(fig)
 
 
@@ -246,7 +259,45 @@ def channel_numbers(D, sh, path):
     return L
 
 
+def area_numbers(D, sh):
+    """Share of the wet area stratified (sigma difference > DSIG), overall and on each side of SH_CRIT."""
+    wet = ~D["out"] & np.isfinite(sh)
+    mixed_side, strat_side = wet & (sh < SH_CRIT), wet & (sh >= SH_CRIT)
+    L = [f"Wet cells (dry <= 10 % of hours): {wet.sum()}; log10(h/U^3) < {SH_CRIT}: "
+         f"{mixed_side.sum()} ({100 * mixed_side.sum() / wet.sum():.0f} %), >= {SH_CRIT}: {strat_side.sum()}",
+         f"Share of cells with bottom - surface sigma > {DSIG} kg/m3:"]
+    for pname, span in (("month", (0, None)), ("neaps", NEAPS), ("springs", SPRINGS)):
+        a = period_mean(D["sig"], span)
+        st = (a[0] - a[-1]) > DSIG
+        L.append(f"  {pname:7s}: all {100 * (st & wet).sum() / wet.sum():4.1f} %, "
+                 f"where log10(h/U^3) < {SH_CRIT}: {100 * (st & mixed_side).sum() / mixed_side.sum():4.1f} %, "
+                 f">= {SH_CRIT}: {100 * (st & strat_side).sum() / strat_side.sum():4.1f} %")
+    return L
+
+
+def main_whole():
+    global BOX
+    BOX = None
+    D = load(levels=[0, -1])  # bottom and surface only
+    # off the shelf "surface - bottom" compares the surface with the deep ocean: not about tidal mixing
+    deep = D["h"] > SHELF
+    D["out"] |= deep
+    for k in ("T", "S", "sig"):
+        D[k][:, :, deep] = np.nan
+    with np.errstate(divide="ignore", invalid="ignore"):
+        sh = np.log10(D["h"] / D["U3"])
+    L = [f"Whole-grid stratification, April 2022: {D['T'].shape[0]} daily means, sigma = UNESCO 1981 at "
+         f"p = 0, bottom - surface; shelf only (h <= {SHELF:.0f} m); cells dry > 10 % of hours left out", ""]
+    L += area_numbers(D, sh)
+    text = "\n".join(L)
+    (HERE / "gulf_stratification.txt").write_text(text + "\n")
+    print(text)
+    fig_maps(D, sh, None, name="gulf", figsize=(15, 16))
+
+
 def main():
+    if "--whole" in sys.argv[1:]:
+        return main_whole()
     D = load()
     with np.errstate(divide="ignore", invalid="ignore"):
         sh = np.log10(D["h"] / D["U3"])

@@ -1,0 +1,7 @@
+Whole-grid stratification, April 2022: 29 daily means, sigma = UNESCO 1981 at p = 0, bottom - surface; shelf only (h <= 200 m); cells dry > 10 % of hours left out
+
+Wet cells (dry <= 10 % of hours): 33732; log10(h/U^3) < 2.7: 9107 (27 %), >= 2.7: 24625
+Share of cells with bottom - surface sigma > 0.5 kg/m3:
+  month  : all 36.8 %, where log10(h/U^3) < 2.7:  4.2 %, >= 2.7: 48.8 %
+  neaps  : all 38.4 %, where log10(h/U^3) < 2.7:  7.7 %, >= 2.7: 49.7 %
+  springs: all 38.0 %, where log10(h/U^3) < 2.7:  3.4 %, >= 2.7: 50.7 %

@@ -226,6 +226,24 @@ where log10(h/U³) crosses 2.7 on the same line.
 - Extra: single bright cells at river mouths (e.g. Susitna delta 61.3N 150.6W) are local stratification at
   sources.
 
+### Whole grid (`cook_stratification.py --whole`, user 2026-12-08) → `gulf_strat_maps.png`, `gulf_stratification.txt`
+
+Same maps over the whole grid, **shelf only (h ≤ 200 m)**: deeper, "surface − bottom" compares the surface
+with the deep ocean and says nothing about tidal mixing. 33,732 shelf cells (dry ≤ 10 % of hours), 27 % on
+the mixed side of log10(h/U³) = 2.7.
+
+| Share with bottom − surface σ > 0.5 kg/m³ | all shelf | log10(h/U³) < 2.7 | ≥ 2.7 |
+|---|---|---|---|
+| month Apr 1–29 | 36.8 % | 4.2 % | 48.8 % |
+| neaps Apr 9–12 | 38.4 % | 7.7 % | 49.7 % |
+| springs Apr 17–20 | 38.0 % | 3.4 % | 50.7 % |
+
+- Mixed (inside the 2.7 contour): Cook Inlet, Shelikof Strait's west side and the shallows SW of Kodiak,
+  closed patches on the banks NE and E of Kodiak, a patch off the Copper delta.
+- Stratified: Prince William Sound (σ difference 1–2, its fjords), the Kenai and Copper shelf, the outer
+  shelf; surface colder than bottom over much of the Kodiak shelf, most at neaps (salinity keeps it stable).
+- About half of the high-SH shelf is still mixed in April (not looked into).
+
 ## Drafts for the user's review (not applied)
 
 ### Skill lesson (croco SKILL.md "Lessons learned"), proposed wording
