@@ -1,6 +1,6 @@
 # ibc
 
-**Status:** drafted
+**Status:** implemented
 
 ## Table of Contents
 
@@ -70,6 +70,9 @@ a step-0 blow-up once croco-rivers carved it into a channel.
   because the names depend on reader, dates and zoom options inside pytools (`croco_bry_mercator_.nc`).
 - Chose stopping on `NEW_S_COORD` files only, because the depth shares below are that transform's; the
   old transform fails loudly instead of being half-supported.
+- Chose leaving pytools' files in place when the checks fail over removing them (Code.md's "leave
+  nothing behind"), because a bad initial or boundary file is what one wants to open and look at; the
+  error names the problems. (User, 2026-12-07.)
 - Chose marking each step in the file (attributes) and skipping a step already marked, so rerunning the
   post-processing on the same files changes nothing.
 
