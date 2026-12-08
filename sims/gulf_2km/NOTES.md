@@ -154,3 +154,21 @@ north of the Forelands).
   fresher on the east (Kenai) side, saltier middle.
 - Upper inlet (north of the Forelands), share of river water that has left: day 5 10 % (4 km 23 %), day 10
   17 % (23 %), day 15 28 % (26 %); days 10-15 export ~2,100 m³/s vs ~1,400 (of ~4,400 in). Both still filling.
+
+### 04d (`04_rivers/04d_aug11-22/`): 04c continued, 08-11 → 08-22 (user, 2026-12-04)
+
+User: fill ~6 h while at work and leave a restart. 04c wrote one restart (08-11 00:00, day 10; its DT_RST
+240 h, and the 15-day end was not a multiple), so 04d restarts from that (`NRREC 1`, `../04c_15days/
+croco_rst.nc`) and runs 11 days to 08-22 00:00; same build and binary. DT_RST 24 h with NRPFRST −1 (one
+record, overwritten daily: `wrt_rst.F` record = 1 + mod(n − 1, 1)), so `croco_rst.nc` ends at 08-22 00:00 for
+the next leg (to 08-31 23:00, ~10 days, ~5.3 h). `EXACT_RESTART` is off: step 14400 KE equals 04c's, step
+14410 differs in the 4th digit. Started 16:04 UTC, ~5 h 50 min expected (31.9 min per model day in 04c).
+04d result: `MAIN: DONE`, 11 days, 20,518 s wall (342 min, 31.1 min per model day); `croco_rst.nc` at 08-22
+00:00. Surface S below 0 in 2 cells, 3 of 264 hours (Copper delta 60.414N 145.534W, min −1.15, 08-17 06-07 h;
+Susitna delta 61.367N 150.638W, −0.48, 08-11 22 h, as 04c); daily means ≥ 0.00.
+
+### 04e (`04_rivers/04e_aug22-31/`): 04d continued, 08-22 → 08-31 23:00 (user, 2026-12-05)
+
+The last leg of the month: restart from 04d's 08-22 00:00 record, end 08-31 23:00 (one bulk record before the
+HRRR file's last, SKILL.md lesson). DT_RST 239 h: one restart written at the end. Started 02:22 UTC, ~5.2 h
+expected. Restart step KE equals 04d's last (3.557913243E-03).
