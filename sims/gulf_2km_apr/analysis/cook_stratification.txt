@@ -1,0 +1,24 @@
+Cook Inlet stratification, April 2022: 29 daily means (Apr 1-29), sigma = UNESCO 1981 at p = 0, bottom - surface; cells dry > 10 % of hours left out
+
+Along the channel (Anchorage -> Kennedy Entrance), seaward:
+  month  : bottom - surface sigma first > 0.5 at 326 km (59.10N 152.02W, h 181 m); max 0.61 at 334 km
+  neaps  : bottom - surface sigma first > 0.5 at 324 km (59.12N 152.02W, h 156 m); max 0.82 at 334 km
+  springs: bottom - surface sigma first > 0.5 at 326 km (59.10N 152.02W, h 181 m); max 0.57 at 332 km
+  every 20 km: dist, h, log10(h/U^3), dsigma month / neaps / springs, dS month, dT month
+       0 km    12 m  -0.13   0.10 /  0.09 /  0.01    0.13  -0.02
+      21 km    18 m  1.05   0.07 /  0.02 /  0.01    0.09  -0.04
+      40 km    29 m  0.73   0.04 /  0.07 /  0.01    0.05  -0.03
+      62 km    20 m  0.24   0.03 / -0.00 /  0.00    0.04  -0.02
+      80 km    24 m  0.55   0.04 /  0.02 /  0.00    0.05  -0.03
+     102 km    26 m  0.14   0.04 /  0.01 /  0.00    0.05  -0.04
+     122 km    31 m  0.23   0.04 /  0.00 / -0.00    0.06  -0.06
+     141 km    59 m  0.65   0.04 /  0.01 /  0.00    0.06  -0.07
+     161 km    58 m  0.84   0.04 /  0.01 /  0.01    0.06  -0.07
+     180 km    49 m  1.04   0.10 /  0.13 /  0.10    0.14  -0.16
+     202 km    47 m  1.14   0.03 /  0.06 /  0.01    0.05  -0.06
+     221 km    39 m  1.16   0.01 /  0.03 / -0.00    0.02  -0.03
+     242 km    37 m  1.23   0.00 / -0.00 /  0.00    0.00  +0.00
+     260 km    41 m  1.52   0.00 / -0.00 /  0.00    0.00  +0.01
+     281 km    51 m  1.86   0.00 /  0.00 /  0.00    0.00  +0.03
+     300 km    81 m  1.74   0.05 /  0.15 /  0.06    0.07  -0.02
+     322 km   131 m  2.37   0.34 /  0.43 /  0.42    0.45  -0.14

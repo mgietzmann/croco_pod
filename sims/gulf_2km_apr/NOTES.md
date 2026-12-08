@@ -193,6 +193,39 @@ coastline look like 3.5 m/s until dropped).
   Turnagain mouths: Eulerian means next to drying flats, see the caveat above); westward along Kennedy
   Entrance.
 
+## Analysis: where does tidal mixing to the bottom stop? (agreed with the user, 2026-12-08)
+
+User: "where does the tidal mixing to the bottom stop, i.e. where do we see a gradient in T/S?"
+Data: daily averages of 04c + 04d (Apr 1–29, 29 days; Apr 30 is not a full day) for T, S; hourly ubar,
+vbar of the history files for the tidal current. Script `analysis/cook_stratification.py`.
+
+1. Maps of surface − bottom ΔS, ΔT, Δσ (density, UNESCO 1981 at p = 0, as `coastal_current.py`): month
+   mean, springs (Apr 17–20), neaps (Apr 9–12).
+2. Simpson–Hunter: log10(h/U³), U³ = (3π/4)·⟨|ū|³⟩ over the month (⟨|ū|³⟩ of a single constituent of
+   amplitude U is 4U³/3π), contour 2.7 (the classic mixed/stratified boundary) drawn on the Δσ maps.
+3. Sections of S and T vs depth: along the deep channel Anchorage → Forelands → Kennedy Entrance; across
+   the inlet at the Forelands (60.75N), 60.0N and 59.6N. Month mean, springs, neaps.
+Numbers: along the channel, where Δσ first exceeds 0.5 kg/m³ going seaward (springs, neaps, month), and
+where log10(h/U³) crosses 2.7 on the same line.
+
+### Results (2026-12-08)
+
+`analysis/cook_stratification.py` → `cook_stratification.txt`, `cook_strat_maps.png`, `cook_strat_sections.png`.
+- Along the channel (Anchorage → Kennedy Entrance, 334 km), bottom − surface σ stays ≤ 0.15 kg/m³ to
+  300 km in every period (month / neaps / springs). It first exceeds 0.5 at 324–326 km (59.10–59.12N
+  152.02W, h 156–181 m): month max 0.61, neaps 0.82, springs 0.57 kg/m³. Bottom − surface S there 0.45.
+- log10(h/U³) along the channel: −0.1 to 1.2 in the upper and mid inlet, 1.5–1.9 at 260–300 km, 2.37 at
+  322 km; it does not reach 2.7 on the line. On the maps the 2.7 contour lies south of ~59.3N (lower inlet
+  mouth, Kamishak side, Kachemak Bay); the stratified water (σ difference ≳ 0.5) is on its high side, outside
+  the inlet: the shelf east of 151W and the area south of Kennedy Entrance.
+- Sections: isohalines and isotherms vertical across 60.75N and 59.6N at neaps and springs. At 60.0N, neaps,
+  a small T dome (warmer in the middle, ~0.25–0.5 °C) and S ~0.3 higher at depth in the central channel;
+  gone at springs.
+- T: in the inlet surface − bottom within ±0.1 °C. South of ~59.3N at neaps the surface is up to 1 °C
+  colder than the bottom (salinity keeps it stable).
+- Extra: single bright cells at river mouths (e.g. Susitna delta 61.3N 150.6W) are local stratification at
+  sources.
+
 ## Drafts for the user's review (not applied)
 
 ### Skill lesson (croco SKILL.md "Lessons learned"), proposed wording
