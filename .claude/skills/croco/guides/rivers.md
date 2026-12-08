@@ -116,6 +116,10 @@ The wet reference only knows the tides it saw. gulf_2km carved from a 3-day run 
 below 0 in 3 cells (6 h, minimum −2.27) at the Copper and Susitna deltas. For a run longer than the
 reference, take a reference that covers the spring tides of the run.
 
+Before a run longer than the wet reference, find the spring tides offline from the tide file
+(`sims/gulf_2km_apr/01_tides/springs.py`: synthesis of the FES constituents, checked against model sea
+level) and compare the reference's daily range with the run's largest.
+
 ### 2.4 Run config
 
 Change from the base: `PSOURCE`, `PSOURCE_NCFILE` (stock `PSOURCE_NCFILE_TS` follows: time-varying

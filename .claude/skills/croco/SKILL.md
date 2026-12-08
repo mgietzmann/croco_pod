@@ -259,6 +259,21 @@ Each entry: what we ran, what went wrong, why, how we ended up running it.
   model, not a tideless reanalysis. Check the vertical structure (surface vs bottom salinity) of any
   reference before using its surface values as a target.
 
+### pytools' uv_conserv divides by h: huge currents where h ≈ 0
+
+- Ran: croco_pytools `make_ini.py` / `make_bry.py` with `uv_conserv = 1` on the gulf 2 km grid (h down to
+  −5 m for wet/dry), then croco-rivers carving drying coasts.
+- Went wrong: the initial file had depth-uniform 3D currents up to 27.4 m/s on a few flat cells (ubar there
+  −0.18 m/s). Harmless while those cells were dry (03a ran); after the carve made them 2–4 m deep, the run
+  blew up at step 0 (`STEP2D: BLOW UP`, VMAX 866,733 m/s). The pytools checks and logs said nothing.
+- Why: `ibc_tools.py` `get_uv` corrects u by `- vintegr(u, z_w, ...) / h + ubar_ogcm`: the column
+  integral covers h + zeta of water but is divided by h. Where h ≈ 0 that multiplies the mean by
+  (h + zeta)/h (−295 at h −0.0008, zeta 0.24).
+- Ran it with: after pytools, u ← u − <u> + ubar and v ← v − <v> + vbar on every column of the initial and
+  boundary files, <.> the true depth-mean (with NEW_S_COORD each layer's share of the column is
+  Δ[(hc·sc_w + h·Cs_w)/(hc + h)], which sums to 1, so no division by depth). Max |u| 27.4 → 0.76 m/s;
+  boundaries changed ≤ 0.014 m/s; 04a ran 3 days. Check max |u|, |v| of any pytools initial file.
+
 ## How this skill grows
 
 Entries are added only with the user's approval of the exact wording. Each must be reusable beyond one case,
