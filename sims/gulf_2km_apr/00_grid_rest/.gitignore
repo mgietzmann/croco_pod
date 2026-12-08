@@ -1,0 +1,7 @@
+# Grid outputs and logs are rebuilt by build_grid.py / plot_grid.py.
+*.nc
+*.png
+*.log
+grid_report.txt
+v1_no_land_cap/
+__pycache__/

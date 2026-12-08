@@ -1,0 +1,6 @@
+# Track the scripts and the text results; figures and movies are rebuilt by cook_currents.py.
+*
+!.gitignore
+!*.py
+!*.md
+!*.txt

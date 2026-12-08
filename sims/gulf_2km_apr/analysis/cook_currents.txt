@@ -1,0 +1,27 @@
+Cook Inlet surface currents, April 2022 (04c + 04d hourly surface files, 719 h)
+
+Points (deepest wet cell within 2 cells of the target):
+  Off Anchorage: 61.205N 150.121W, h 13.6 m, wet 719 of 719 h
+    peak hourly surface speed: springs 2.56 m/s, neaps 1.60 m/s
+    drift plain mean: 0.238 m/s towards 243 deg (u -0.212, v -0.107)
+    drift Godin mean: 0.231 m/s towards 242 deg (u -0.205, v -0.107)
+    drift utide mean: 0.236 m/s towards 243 deg (u -0.210, v -0.107)
+    utide ellipses major/minor [m/s] @ inclination [deg from east]: M2 1.48/+0.11 @12, S2 0.51/+0.05 @12, N2 0.22/+0.03 @12, K1 0.18/+0.01 @16, O1 0.07/+0.01 @6
+  Forelands: 60.755N 151.534W, h 36.0 m, wet 719 of 719 h
+    peak hourly surface speed: springs 4.04 m/s, neaps 2.52 m/s
+    drift plain mean: 0.264 m/s towards 321 deg (u -0.166, v +0.205)
+    drift Godin mean: 0.266 m/s towards 323 deg (u -0.160, v +0.212)
+    drift utide mean: 0.267 m/s towards 322 deg (u -0.164, v +0.211)
+    utide ellipses major/minor [m/s] @ inclination [deg from east]: M2 2.72/+0.05 @69, S2 1.01/+0.02 @70, N2 0.45/+0.01 @70, K1 0.31/+0.01 @71, O1 0.18/-0.00 @77
+  Mid-inlet: 60.216N 151.948W, h 61.3 m, wet 719 of 719 h
+    peak hourly surface speed: springs 2.83 m/s, neaps 1.35 m/s
+    drift plain mean: 0.277 m/s towards 205 deg (u -0.117, v -0.251)
+    drift Godin mean: 0.278 m/s towards 204 deg (u -0.112, v -0.255)
+    drift utide mean: 0.272 m/s towards 205 deg (u -0.114, v -0.247)
+    utide ellipses major/minor [m/s] @ inclination [deg from east]: M2 1.48/-0.18 @61, S2 0.57/-0.03 @60, N2 0.27/-0.02 @60, K1 0.22/-0.01 @55, O1 0.11/-0.00 @57
+  Kennedy Entrance: 59.064N 151.983W, h 194.7 m, wet 719 of 719 h
+    peak hourly surface speed: springs 1.89 m/s, neaps 0.92 m/s
+    drift plain mean: 0.392 m/s towards 298 deg (u -0.345, v +0.184)
+    drift Godin mean: 0.375 m/s towards 298 deg (u -0.332, v +0.175)
+    drift utide mean: 0.392 m/s towards 298 deg (u -0.346, v +0.185)
+    utide ellipses major/minor [m/s] @ inclination [deg from east]: M2 0.73/-0.09 @151, S2 0.40/-0.06 @154, N2 0.17/-0.02 @155, K1 0.13/-0.03 @133, O1 0.07/-0.02 @144
