@@ -244,6 +244,31 @@ the mixed side of log10(h/U³) = 2.7.
   shelf; surface colder than bottom over much of the Kodiak shelf, most at neaps (salinity keeps it stable).
 - About half of the high-SH shelf is still mixed in April (not looked into).
 
+## Analysis: bathymetry and stratification on the shelf (user, 2026-12-08)
+
+User: is the stratification over the "underwater plains" of the shelf? Plan agreed ("go for it"): for every
+shelf cell (h <= 200 m, as `--whole`) depth, slope, a trough index (h minus its 12.5 km Gaussian mean over
+water; > 0 trough, < 0 bank) and a plain mask (slope < 1 m/km, 50-150 m); share with bottom - surface
+sigma > 0.5 binned by each, also within Simpson-Hunter classes and with depth held fixed.
+`analysis/shelf_bathymetry.py` -> `shelf_bathymetry.txt`, `shelf_bathymetry_maps.png`, `shelf_bathymetry_bins.png`.
+
+Results (month; neaps and springs alike):
+- **Depth is the control, with a step at ~100 m.** Share stratified by depth: 0-100 m 3-9 %, 100-125 m 57 %,
+  125-150 m 79 %, 175-200 m 97 %. Even where log10(h/U^3) >= 3.2 (weak tides), cells shallower than 100 m
+  are only 10-15 % stratified. That is most of "half of the high-SH shelf is still mixed" above.
+- **The same step is in the Apr 1 initial state (GLORYS)**: 0-100 m 5-14 % stratified, 100-125 m 36 %,
+  175-200 m 85 %. So the well-mixed upper ~100 m is the winter mixed layer inherited from GLORYS (wind +
+  convection, not tides); the model month keeps it on the banks and sharpens the stratification below it.
+- **Plains behave like their depth**: 1-9 % stratified at 50-100 m, 76-94 % at 100-150 m. 1,915 cells (6 %
+  of the shelf) qualify; on the maps they are the flat tops of the Kodiak and Kenai banks and the floor
+  of the Copper shelf basin.
+- **Troughs**: on the whole shelf 58 % stratified vs 30 % for banks, but that is depth; at fixed depth
+  troughs are *less* stratified than "banks" (125-150 m: 52 % vs 99 %). Caveat: the trough index is
+  confounded at the shelf break (the smoothing includes the deep ocean, so outer-shelf cells read as
+  banks); the "bank" columns at 100-200 m are mostly the outer shelf.
+- Slope: share stratified rises with slope only through the steepest bin (> 16 m/km, 65 %): the shelf
+  break and trough walls, i.e. depth again.
+
 ## Drafts for the user's review (not applied)
 
 ### Skill lesson (croco SKILL.md "Lessons learned"), proposed wording
@@ -274,3 +299,31 @@ above, NaN/fill checks on wet cells and open edges. Would need a spec in `alliga
 Before a run longer than the wet reference, find the spring tides offline from the tide file
 (`sims/gulf_2km_apr/01_tides/springs.py`: synthesis of the FES constituents, checked against model sea
 level) and compare the reference's daily range with the run's largest.
+
+## v2: freezing-point SEA_ICE_NOFLUX + hourly 3D currents (04e_month_v2)
+
+User, 2026-12-11: rerun April with hourly 3D u, v, and "make it consistent" with March and November v2, that is, with the freezing-point patch.
+
+- **Why the patch matters here.** The original April (04c + 04d, surface hourly, wet cells) reached a surface Tmin of -2.68 C with min(T - Tf) -1.59. 14 cells were ever below Tf - 0.05 and 2 cells were ever at or below -1.8, all in 04c (Apr 1-21). 04d's Tmin was 0.08.
+- **No pocket merge.** The April grid (sources_2022-04) never had the dead-end cell at (368, 220), and April did not blow up, so the sources are unchanged.
+- **Build and run.** It reuses November 04d's patched binary: cppdefs.h is identical, and param.h differs only in Msrc (500 vs April's 400), which is ample for 319 sources.
+- `croco.in` is 04c's with:
+  - end date 2022-04-30 23:00, one run for the whole month instead of 04c + 04d;
+  - DT_RST 24;
+  - U and V on in the hourly history (about 36 GB for the month);
+  - title "04e".
+- Only 12 cores, so it is queued: a background job starts it once March 04d_month_v2 ends with `MAIN: DONE`, about midday UTC 2026-12-12. It does not start if March fails.
+- Correction: the queue job did not start April. Its multi-line script was joined into one line, which broke the loops, and its own command line matched its process check. It was killed, and 04e was started by hand at 2026-12-12 15:15 UTC, one minute after March ended. The log shows SEA_ICE_NOFLUX. Expected wall time is about 20 h, like March v2.
+
+### 04e_month_v2 result
+
+- `MAIN: DONE` at Apr 30 23:00 (943.7 min wall, 15.7 h), no blow-up. The history file is 54 GB with hourly 3D u, v.
+- `04_rivers/month_checks_v2.py` → `month_checks_v2.txt`:
+  - surface Tmin -1.67 (Apr 8), was -2.68 in 04c;
+  - min(T - Tf) -0.78 (Apr 8);
+  - no cell ever at or below -1.8 (2 before);
+  - at most 3 cells below Tf in an hour;
+  - surface S min 2.18;
+  - no S < 0;
+  - SST mean 4.08 (Apr 1) → 5.12 (Apr 30).
+- Month-mean SST against the original 04c + 04d (719 matching hourly records, 04d's from after 04c's last): median difference 0.000, 1st-99th percentile -0.00 to 0.00, max |difference| 0.06 C. The April analyses (temperature maps, stratification, currents) do not depend on which run is used.

@@ -1,0 +1,4 @@
+Bottom 25 m month-mean current, April 2022 (29 daily means, 04c_20days + 04d_apr21-30)
+speed, all wet cells: median 2.6 cm/s, 95 % 11.9, max 156.2
+speed, shelf (h <= 200 m): median 4.3 cm/s, 95 % 15.3
+fastest: 156.2 cm/s at 60.99N 149.81W, h 4 m

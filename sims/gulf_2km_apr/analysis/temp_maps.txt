@@ -1,0 +1,4 @@
+April 2022 month mean (29 daily means, 04c_20days + 04d_apr21-30)
+surface T: 0.95 to 6.03 C, median 4.49
+T at 50 m: 2.26 to 5.53 C, median 4.43 (101898 cells deeper than 50 m)
+surface - 50 m where both exist: median +0.16, 5-95 % -0.09 to +0.29 C

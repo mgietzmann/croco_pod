@@ -172,3 +172,22 @@ Susitna delta 61.367N 150.638W, −0.48, 08-11 22 h, as 04c); daily means ≥ 0.
 The last leg of the month: restart from 04d's 08-22 00:00 record, end 08-31 23:00 (one bulk record before the
 HRRR file's last, SKILL.md lesson). DT_RST 239 h: one restart written at the end. Started 02:22 UTC, ~5.2 h
 expected. Restart step KE equals 04d's last (3.557913243E-03).
+
+## Analysis: bathymetry and stratification on the shelf, August vs April (user, 2026-12-08)
+
+User asked what April's bathymetry/stratification analysis (`sims/gulf_2km_apr/NOTES.md`, same title) looks
+like in August. Same script, `sims/gulf_2km_apr/analysis/shelf_bathymetry.py --aug` (04c Aug 1-10, 04d Aug
+11-21, 04e Aug 22-30: 30 daily means; springs Aug 10-13, neaps Aug 18-21 from the FES synthesis; the shared
+loader `cook_stratification.py` got an optional per-run time cutoff for the overlapping legs, April unchanged)
+-> `analysis/shelf_bathymetry_aug.txt`, `_maps.png`, `_bins.png`.
+
+Share of shelf cells with bottom - surface sigma > 0.5 kg/m3, month (April in brackets):
+- by depth: 0-25 m 47 % (6), 25-50 m 76 % (3), 50-75 m 99 % (5), 75-100 m 100 % (9), >= 100 m 100 % (57-97).
+  Median sigma difference 0.4-3.0 kg/m3 (April 0.03-1.0).
+- Initial state Aug 1 (GLORYS): 70 % at 0-25 m, 100 % below 25 m. No ~100 m step: the summer pycnocline sits
+  above the banks.
+- What is left mixed is shallow and tidal: at 0-50 m, log10(h/U^3) < 2.7 31-59 % stratified, >= 3.2 74-99 %.
+  On the map: Cook Inlet north of ~59.5N, Shelikof's west side, the shallows SW of Kodiak, i.e. inside the
+  2.7 contour. So in August Simpson-Hunter is the control; in April it is the winter mixed layer (~100 m).
+- Plains: 100 % stratified in every SH class (April: as their depth). Troughs vs banks at fixed depth: no
+  difference below 50 m (all 100 %); at 0-50 m banks 48-81 %, troughs 30-59 % (few trough cells there).

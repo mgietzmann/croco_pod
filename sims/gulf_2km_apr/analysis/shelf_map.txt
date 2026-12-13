@@ -1,0 +1,11 @@
+Grid croco_grd.nc: water cells 111359, 464,979 km2
+h (model, smoothed): depth <= 200 m on 33600 cells, 133,887 km2 (29 % of the water)
+      0- 50 m:   37,392 km2
+     50-100 m:   38,907 km2
+    100-150 m:   32,879 km2
+    150-200 m:   24,709 km2
+hraw (unsmoothed): depth <= 200 m on 33221 cells, 132,439 km2 (28 % of the water)
+      0- 50 m:   36,001 km2
+     50-100 m:   38,168 km2
+    100-150 m:   32,974 km2
+    150-200 m:   25,296 km2

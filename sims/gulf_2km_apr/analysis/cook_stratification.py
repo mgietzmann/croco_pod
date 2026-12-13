@@ -38,6 +38,7 @@ NEAPS = (8, 12)  # Apr 9-12
 DSIG = 0.5  # [kg/m3] "stratified" threshold along the channel
 SH_CRIT = 2.7
 SHELF = 200.0  # [m] --whole: only cells this deep or shallower
+RUN_TMAX = {}  # optional {run folder: scrum_time [s]}: keep only records before it (runs that overlap)
 CHANNEL = [(61.22, -150.05), (61.05, -150.6), (60.75, -151.5), (60.4, -151.75), (60.0, -152.0),
            (59.6, -152.2), (59.25, -152.1), (59.05, -151.98)]  # Anchorage -> Kennedy Entrance
 ACROSS = {"60.75N (Forelands)": 60.75, "60.0N": 60.0, "59.6N": 59.6}
@@ -75,20 +76,26 @@ def load(levels=slice(None)):
     j0, j1, i0, i1 = box_indices(lat, lon)
     sl = (slice(j0, j1), slice(i0, i1))
     T, S, Z, dry, u3 = [], [], [], [], []
+    def keep(d):
+        t = np.asarray(d["scrum_time"][:])
+        return slice(None) if run not in RUN_TMAX else slice(0, int((t < RUN_TMAX[run]).sum()))
+
     for run in RUNS:
         with netCDF4.Dataset(run / "croco_avg.nc") as d:
             d.set_auto_mask(False)
-            T.append(clean(d["temp"][:, levels, j0:j1, i0:i1]))
-            S.append(clean(d["salt"][:, levels, j0:j1, i0:i1]))
-            Z.append(clean(d["zeta"][:, j0:j1, i0:i1]))
+            k = keep(d)
+            T.append(clean(d["temp"][k, levels, j0:j1, i0:i1]))
+            S.append(clean(d["salt"][k, levels, j0:j1, i0:i1]))
+            Z.append(clean(d["zeta"][k, j0:j1, i0:i1]))
             hc, cs_r = float(d["hc"][:]), np.asarray(d["Cs_rho"][:], dtype=float)
         with netCDF4.Dataset(run / "croco_surf.nc") as d:
             d.set_auto_mask(False)
-            dry.append(np.abs(d["salt"][:, j0:j1, i0:i1]) > 900)
+            dry.append(np.abs(d["salt"][keep(d), j0:j1, i0:i1]) > 900)
         with netCDF4.Dataset(run / "croco_his.nc") as d:
             d.set_auto_mask(False)
-            ub = clean(d["ubar"][:, j0:j1, i0 - 1 : i1])
-            vb = clean(d["vbar"][:, j0 - 1 : j1, i0:i1])
+            k = keep(d)
+            ub = clean(d["ubar"][k, j0:j1, i0 - 1 : i1])
+            vb = clean(d["vbar"][k, j0 - 1 : j1, i0:i1])
         with np.errstate(invalid="ignore"):
             ur = np.nanmean(np.stack([ub[:, :, 1:], ub[:, :, :-1]]), axis=0)
             vr = np.nanmean(np.stack([vb[:, 1:, :], vb[:, :-1, :]]), axis=0)
