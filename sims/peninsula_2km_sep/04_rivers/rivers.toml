@@ -1,0 +1,59 @@
+# croco-rivers config for peninsula_2km_sep (September 2020), adapted from sims/gulf_2km_nov/04_rivers/rivers.toml.
+# User (2026-12-13/14): GloFAS everywhere; USGS flow replaces it for Terror R (Kodiak) and Russell C (Cold Bay);
+# Russell C daily-mean temperature for every river (no glacial split: glacial and non-glacial site are both Russell C);
+# Chignik River on GloFAS only (no 2020 gauge data). Red Cloud R trib dropped: Sep mean 0.67 m3/s, below MIN_FLOW.
+# Drainage areas from the USGS site service (raw/usgs/site_info_15295700_15297610.rdb, 46.1 and 31.0 sq mi).
+# No deltas, merges or other overrides carried over from the gulf.
+grid = "../00_grid_rest/croco_grd.nc"
+initial = "../02_currents/croco_ini_mercator_Y2020M09.nc"
+glofas = "../../../data/rivers/alaska_peninsula/raw/glofas/glofas_v4_sep2020_ALL.nc"
+ldd = "../../../data/rivers/gulf_of_alaska/raw/glofas_aux/ldd_glofas_v4_0.nc"        # global
+uparea = "../../../data/rivers/gulf_of_alaska/raw/glofas_aux/uparea_glofas_v4_0.nc"  # global
+glacier = "../../../data/rivers/gulf_of_alaska/glacier_fraction_glofas.nc"  # ends at 160W; unused in effect (both temperature sites are Russell C)
+start = "2020-08-31"          # records from the day before the run
+end = "2020-10-01"
+select_period = ["2020-09-01", "2020-09-30"]   # mean flow used to rank rivers
+share = 0.90
+origin = "1900-01-01"
+channel_cells = 2
+channel_min_depth = 2.0       # m
+extend_days = 2
+wet_reference = "../03_atmosphere/03a_atmosphere/croco_surf.nc"   # hourly zeta of the 3-day no-river September run
+carve_max_cells = 32
+
+[[gauge]]
+name = "Terror"
+usgs = "../../../data/rivers/alaska_peninsula/raw/usgs/dv_00060_2020-08-25_2020-10-08.json"
+site = "15295700"
+lat = 57.6940                 # gauge 57.6940, -153.1637. Search point moved 0.10 E (user OK 2026-12-14 to move it onto the real mouth):
+lon = -153.0637               # at the gauge the closest-area pixel (117 km2) routes 16 km west; 0.05 N instead caught a 116 km2
+                              # river ending at 57.825N. This point matches the GloFAS end at the mouth (57.725N 153.175W, 133 km2).
+area_km2 = 119.4
+
+[[gauge]]
+name = "Russell"
+usgs = "../../../data/rivers/alaska_peninsula/raw/usgs/dv_00060_2020-08-25_2020-10-08.json"
+site = "15297610"
+lat = 55.1769
+lon = -162.6895
+area_km2 = 80.3
+
+[temperature]
+series = "../../../data/rivers/alaska_peninsula/raw/usgs/dv_00010_2020-08-25_2020-10-08.json"
+own = {}
+glacial_site = "15297610"     # Russell C for all rivers (user)
+non_glacial_site = "15297610"
+glacial_fraction = 0.05
+salinity = 0.0
+
+[[override]]
+river = "R57.525N157.725W"
+merge_into = "R57.475N157.675W"
+why = "user (2026-12-14): 2.6 m3/s; its coastal cell in Ugashik Bay has no free land face (shared with the Dog Salmon, 36 m3/s); merged into it"
+
+[review]
+zoom = [ { name = "Chignik", lon = [-159.6, -157.6], lat = [55.8, 56.7] },
+         { name = "Unimak + Cold Bay", lon = [-166.0, -161.5], lat = [54.2, 55.6] },
+         { name = "West Kodiak", lon = [-155.0, -151.8], lat = [56.8, 58.5] },
+         { name = "North side (Bristol Bay)", lon = [-161.5, -156.0], lat = [55.8, 58.5] } ]
+label_min_flow = 10

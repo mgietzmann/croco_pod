@@ -199,3 +199,13 @@ Same binary and inputs as 04d; starts from `../04d_month_v2/croco_rst_2022-11-12
 
 - Late in the month, up to 381 cells sit below Tf, but only by 0.25 C or less. The clamp switches off cooling once T reaches Tf, so a small overshoot of one step, plus mixing with cold fresh water, is expected.
 - The month mean and shelf SST are essentially unchanged; only the cold-air supercooling in Cook Inlet and the deltas is removed.
+
+## 04f / 04g: hourly 3D u, v rerun (asked 2026-12-15)
+
+The v2 runs (04d, 04e) wrote 3D u, v only as daily means. The user asked for hourly 3D currents in November, as March and April have.
+- `04_rivers/04f_nov01-12_uv/`: 04d's binary and setup with U, V on in history, Nov 1 → Nov 12 00:00. It stops before 04d's 07:29 blow-up.
+- `04_rivers/04g_nov12-30_uv/`: 04e's setup with U, V on, from the same 04d restart (`04d_month_v2/croco_rst_2022-11-12.nc`) to Nov 30 23:00.
+- Only the output switch differs from v2, so the physics are the same. Queued to start automatically after the September peninsula month (one run at a time, 12 ranks each).
+- Result (2026-12-16): 04f `MAIN: DONE` (265 records, Nov 1 → 12 00:00, 6.0 h); 04g `MAIN: DONE` (456 records, Nov 12 → 30 23:00, 12.8 h). `croco_his.nc` 19.8 + 34.0 GB, with hourly u, v on all 40 levels and no NaN.
+  - zeta is bit-identical to 04d / 04e at the start, middle and end of each run, so the v2 results stand.
+  - Seen in the new hourly u (also present in v2, just not visible in daily means): one upper Turnagain Arm cell, (j 389, i 179) u-point, 60.989N 149.828W, h 6.2 m, holds surface |u| 6-8.5 m/s over Nov 9-12, with 7-16 columns above 3 m/s nearby. This is a shallow tidal-bore arm at the head of Cook Inlet. It is far from the Kodiak and Kachemak study regions, and 04g passes it. Not acted on; flagged for review.
