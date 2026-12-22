@@ -178,3 +178,6 @@ User, 2026-12-11: rerun March (and April) with hourly 3D u, v. The rerun also ca
 | Cells with S < 0 | 0 | 0 |
 
 - The remaining undershoot comes in the cold snaps (Mar 1, 7, 14-15): up to 290 cells below Tf in an hour, mostly by tenths of a degree. As in November, only the surface flux is clamped; cold river water and mixing are not.
+
+## Cleanup (2026-12-17, user: clean up what the new runs replaced)
+Deleted the output .nc of 04b_month and 04c_mar16-31 (v1, replaced by 04d_month_v2). The v1 numbers stay in month_checks.txt and this file.

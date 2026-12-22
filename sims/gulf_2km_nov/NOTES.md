@@ -209,3 +209,6 @@ The v2 runs (04d, 04e) wrote 3D u, v only as daily means. The user asked for hou
 - Result (2026-12-16): 04f `MAIN: DONE` (265 records, Nov 1 → 12 00:00, 6.0 h); 04g `MAIN: DONE` (456 records, Nov 12 → 30 23:00, 12.8 h). `croco_his.nc` 19.8 + 34.0 GB, with hourly u, v on all 40 levels and no NaN.
   - zeta is bit-identical to 04d / 04e at the start, middle and end of each run, so the v2 results stand.
   - Seen in the new hourly u (also present in v2, just not visible in daily means): one upper Turnagain Arm cell, (j 389, i 179) u-point, 60.989N 149.828W, h 6.2 m, holds surface |u| 6-8.5 m/s over Nov 9-12, with 7-16 columns above 3 m/s nearby. This is a shallow tidal-bore arm at the head of Cook Inlet. It is far from the Kodiak and Kachemak study regions, and 04g passes it. Not acted on; flagged for review.
+
+## Cleanup (2026-12-17, user: clean up what the new runs replaced)
+Deleted the output .nc of 04b_month and 04c_nov06-30 (v1) and the 04d / 04e history files (replaced by 04f / 04g, bit-identical zeta, plus hourly u, v). Kept 04d's Nov 12 restart (04g's initial file) and the 04d / 04e avg and surf files that month_checks_v2.py reads.

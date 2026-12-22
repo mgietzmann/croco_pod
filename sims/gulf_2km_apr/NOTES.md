@@ -327,3 +327,6 @@ User, 2026-12-11: rerun April with hourly 3D u, v, and "make it consistent" with
   - no S < 0;
   - SST mean 4.08 (Apr 1) → 5.12 (Apr 30).
 - Month-mean SST against the original 04c + 04d (719 matching hourly records, 04d's from after 04c's last): median difference 0.000, 1st-99th percentile -0.00 to 0.00, max |difference| 0.06 C. The April analyses (temperature maps, stratification, currents) do not depend on which run is used.
+
+## Cleanup (2026-12-17, user: clean up what the new runs replaced)
+Deleted the output .nc of 04c_20days and 04d_apr21-30 (v1, replaced by 04e_month_v2). The v1 numbers stay in this file.
