@@ -1,0 +1,3 @@
+# Tide forcing and logs are rebuilt with tides.ini (see NOTES.md).
+*.nc
+*.log

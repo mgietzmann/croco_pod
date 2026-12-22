@@ -1,0 +1,74 @@
+# croco-rivers config for yakutat_2km_apr (April 2021), adapted from sims/peninsula_2km_sep/04_rivers/rivers.toml.
+# Choices made without the user (2026-12-17, user away: "get through most or all of these sims"), following the
+# peninsula decisions (user, 2026-12-13/14); logged in ../NOTES.md for review:
+# - GloFAS everywhere; USGS flow replaces it for the gauges at or near a mouth that cover all of April:
+#   Alsek R at Dry Bay (15129120), Situk R (15129500), Italio R ab mouth (15129280), Salmon R at Gustavus (15057596).
+#   Not used: Chilkat (15056500; its mouth is east of the box), Klehini (Chilkat tributary, no April data),
+#   Dangerous R at Harlequin Lk outlet (15129300; lake outlet, no drainage area, flat 3,610-4,040 cfs record).
+# - Temperature: Situk R daily mean for every river (only Situk and Salmon R at Gustavus have April temperature,
+#   both non-glacial; as Russell C for all in the peninsula). Glacial and non-glacial site are both Situk.
+# Drainage areas from raw/usgs/site_info.rdb (sq mi x 2.58999).
+grid = "../00_grid_rest/croco_grd.nc"
+initial = "../02_currents/croco_ini_mercator_Y2021M04.nc"
+glofas = "../../../data/rivers/yakutat/raw/glofas/glofas_v4_apr2021_ALL.nc"
+ldd = "../../../data/rivers/gulf_of_alaska/raw/glofas_aux/ldd_glofas_v4_0.nc"        # global
+uparea = "../../../data/rivers/gulf_of_alaska/raw/glofas_aux/uparea_glofas_v4_0.nc"  # global
+glacier = "../../../data/rivers/gulf_of_alaska/glacier_fraction_glofas.nc"  # unused in effect (both temperature sites are Situk)
+start = "2021-03-31"
+end = "2021-05-01"
+select_period = ["2021-04-01", "2021-04-30"]
+share = 0.90
+origin = "1900-01-01"
+channel_cells = 2
+channel_min_depth = 2.0
+extend_days = 2
+wet_reference = "../03_atmosphere/03a_atmosphere/croco_surf.nc"
+carve_max_cells = 32
+
+[[gauge]]
+name = "Alsek"
+usgs = "../../../data/rivers/yakutat/raw/usgs/dv_00060_2021-03-25_2021-05-08.json"
+site = "15129120"
+lat = 59.1928
+lon = -138.3339
+area_km2 = 29570.2
+
+[[gauge]]
+name = "Situk"
+usgs = "../../../data/rivers/yakutat/raw/usgs/dv_00060_2021-03-25_2021-05-08.json"
+site = "15129500"
+lat = 59.5862
+lon = -139.4944
+area_km2 = 91.9
+
+[[gauge]]
+name = "Italio"
+usgs = "../../../data/rivers/yakutat/raw/usgs/dv_00060_2021-03-25_2021-05-08.json"
+site = "15129280"
+lat = 59.3020
+lon = -139.0457
+area_km2 = 65.8
+
+[[gauge]]
+name = "Salmon (Gustavus)"
+usgs = "../../../data/rivers/yakutat/raw/usgs/dv_00060_2021-03-25_2021-05-08.json"
+site = "15057596"
+lat = 58.4450
+lon = -135.7400
+area_km2 = 86.0
+
+[temperature]
+series = "../../../data/rivers/yakutat/raw/usgs/dv_00010_2021-03-25_2021-05-08.json"
+own = {}
+glacial_site = "15129500"     # Situk for all rivers
+non_glacial_site = "15129500"
+glacial_fraction = 0.05
+salinity = 0.0
+
+[review]
+zoom = [ { name = "Yakutat Bay + Situk", lon = [-140.6, -139.0], lat = [59.3, 60.2] },
+         { name = "Alsek / Dry Bay", lon = [-139.2, -137.6], lat = [58.9, 59.5] },
+         { name = "Icy Bay + Malaspina", lon = [-142.6, -140.4], lat = [59.6, 60.2] },
+         { name = "Icy Strait + Cross Sound", lon = [-137.2, -135.5], lat = [57.9, 58.8] },
+         { name = "Copper delta east", lon = [-147.0, -143.5], lat = [59.9, 60.5] } ]
+label_min_flow = 10

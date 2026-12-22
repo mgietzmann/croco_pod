@@ -1,0 +1,6 @@
+# Track the methods and scripts; downloads, the stitched grid and figures are rebuilt by them.
+*
+!*/
+!.gitignore
+!*.md
+!*.py

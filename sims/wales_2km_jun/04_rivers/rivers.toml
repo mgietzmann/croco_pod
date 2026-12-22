@@ -1,0 +1,162 @@
+# croco-rivers config for wales_2km_jun (June 2022), adapted from sims/yakutat_2km_apr/04_rivers/rivers.toml.
+# Chosen without the user, following the peninsula/Yakutat decisions (for review): GloFAS everywhere; USGS flow replaces
+# it at the Alaska gauges with complete June-July 2022 data (BC rivers such as the Nass and Skeena stay on GloFAS).
+# Left out: Tyee Lk outlet (hydro, 0 flow), Sawmill C below tailrace (same river as 15088000), Lemon C (missing days),
+# Leask C, Twelvemile C and Greens C (under 26 km2, below what GloFAS resolves).
+# Antler R (lake outlet, 9 m3/s) left out: it matched the whole Berners Bay river (GloFAS 169 m3/s). Areas from site_info.rdb (sq mi x 2.59).
+# Temperature: each gauge with a daily-mean temperature series drives its own river; every other river uses
+# Indian R at Sitka (no glacial split: the glacier-fraction file ends at 136W / 52N and has no BC glaciers).
+grid = "../00_grid_rest/croco_grd.nc"
+initial = "../02_currents/croco_ini_mercator_Y2022M06.nc"
+glofas = "../../../data/rivers/southeast/raw/glofas/glofas_v4_jun-jul2022_ALL.nc"
+ldd = "../../../data/rivers/gulf_of_alaska/raw/glofas_aux/ldd_glofas_v4_0.nc"        # global
+uparea = "../../../data/rivers/gulf_of_alaska/raw/glofas_aux/uparea_glofas_v4_0.nc"  # global
+glacier = "../../../data/rivers/gulf_of_alaska/glacier_fraction_glofas.nc"  # unused in effect (one temperature site)
+start = "2022-05-31"          # records from the day before the run
+end = "2022-07-01"
+select_period = ["2022-06-01", "2022-06-30"]   # mean flow used to rank rivers
+share = 0.90
+origin = "1900-01-01"
+channel_cells = 2
+channel_min_depth = 2.0       # m
+extend_days = 2
+wet_reference = "../03_atmosphere/03a_atmosphere/croco_surf.nc"   # hourly zeta of the 3-day no-river run
+carve_max_cells = 32
+
+[[gauge]]
+name = "Salmon (Hyder)"
+usgs = "../../../data/rivers/southeast/raw/usgs/dv_00060_2022-05-25_2022-08-08.json"
+site = "15008000"
+lat = 56.0261
+lon = -130.0653
+area_km2 = 277.1
+
+[[gauge]]
+name = "Unuk"
+usgs = "../../../data/rivers/southeast/raw/usgs/dv_00060_2022-05-25_2022-08-08.json"
+site = "15015595"
+lat = 56.2406
+lon = -130.8803
+area_km2 = 1929.5
+
+[[gauge]]
+name = "Stikine"
+usgs = "../../../data/rivers/southeast/raw/usgs/dv_00060_2022-05-25_2022-08-08.json"
+site = "15024800"
+lat = 56.7079
+lon = -132.1320
+area_km2 = 50841.5
+
+[[gauge]]
+name = "Taku"
+usgs = "../../../data/rivers/southeast/raw/usgs/dv_00060_2022-05-25_2022-08-08.json"
+site = "15041200"
+lat = 58.5386
+lon = -133.7000
+area_km2 = 16834.9
+
+[[gauge]]
+name = "Mendenhall"
+usgs = "../../../data/rivers/southeast/raw/usgs/dv_00060_2022-05-25_2022-08-08.json"
+site = "15052500"
+lat = 58.4294
+lon = -134.5746
+area_km2 = 219.6
+
+[[gauge]]
+name = "Salmon (Gustavus)"
+usgs = "../../../data/rivers/southeast/raw/usgs/dv_00060_2022-05-25_2022-08-08.json"
+site = "15057596"
+lat = 58.4450
+lon = -135.7400
+area_km2 = 86.0
+
+[[gauge]]
+name = "Fish C (Ketchikan)"
+usgs = "../../../data/rivers/southeast/raw/usgs/dv_00060_2022-05-25_2022-08-08.json"
+site = "15072000"
+lat = 55.3916
+lon = -131.1956
+area_km2 = 89.6
+
+[[gauge]]
+name = "Staney"
+usgs = "../../../data/rivers/southeast/raw/usgs/dv_00060_2022-05-25_2022-08-08.json"
+site = "15081497"
+lat = 55.8012
+lon = -133.1103
+area_km2 = 126.7
+
+[[gauge]]
+name = "Hatchery C"
+usgs = "../../../data/rivers/southeast/raw/usgs/dv_00060_2022-05-25_2022-08-08.json"
+site = "15086225"
+lat = 55.9086
+lon = -132.9308
+area_km2 = 101.0
+
+[[gauge]]
+name = "Indian (Sitka)"
+usgs = "../../../data/rivers/southeast/raw/usgs/dv_00060_2022-05-25_2022-08-08.json"
+site = "15087700"
+lat = 57.0532
+lon = -135.3163
+area_km2 = 31.3
+
+[[gauge]]
+name = "Sawmill (Sitka)"
+usgs = "../../../data/rivers/southeast/raw/usgs/dv_00060_2022-05-25_2022-08-08.json"
+site = "15088000"
+lat = 57.0512
+lon = -135.2296
+area_km2 = 100.2
+
+[temperature]
+series = "../../../data/rivers/southeast/raw/usgs/dv_00010_2022-05-25_2022-08-08.json"
+own = { "15008000" = 277.1, "15015595" = 1929.5, "15041200" = 16834.9, "15057596" = 86.0, "15081497" = 126.7, "15086225" = 101.0, "15087700" = 31.3, "15088000" = 100.2 }
+glacial_site = "15087700"     # Indian R at Sitka for all other rivers
+non_glacial_site = "15087700"
+glacial_fraction = 0.05
+salinity = 0.0
+
+[[override]]
+river = "R56.675N132.275W"    # Stikine
+delta = { lon = [-132.55, -132.25], lat = [56.52, 56.75] }
+why = "chosen without the user (2026-12-20), Susitna precedent: the July 2022 month had S < 0 (to -1.47) in 18 cells off the Stikine flats with 4,464 m3/s through one source; spread over the flats between the mainland mouth and Dry Island / Mitkof"
+
+[[override]]
+river = "R54.225N129.875W"    # Skeena
+delta = { lon = [-130.32, -130.05], lat = [54.00, 54.27] }
+why = "chosen without the user (2026-12-20): July 2022 S < 0 (to -0.60) in 6 cells with 4,112 m3/s through one source; spread over the estuary islands and passages into Chatham Sound"
+
+[[override]]
+river = "R54.975N129.725W"    # Nass
+delta = { lon = [-130.05, -129.85], lat = [54.92, 55.03] }
+why = "chosen without the user (2026-12-20): July 2022 S < 0 (to -1.05, 76 h) in 2 cells with 1,987 m3/s through one source; spread over Nass Bay"
+
+[[override]]
+river = "R58.525N133.925W"    # Taku
+delta = { lon = [-134.12, -133.90], lat = [58.28, 58.45] }
+why = "chosen without the user (2026-12-20): July 2022 S < 0 (to -0.12, 18 h) in 1 cell with 1,258 m3/s; spread over upper Taku Inlet"
+
+[review]
+zoom = [ { name = "Sitka Sound", lon = [-136.2, -134.8], lat = [56.6, 57.6] },
+         { name = "Stikine + Wrangell", lon = [-133.5, -131.5], lat = [56.0, 57.2] },
+         { name = "Portland Canal + Nass + Skeena", lon = [-131.5, -129.3], lat = [53.8, 56.2] },
+         { name = "Juneau + Taku", lon = [-135.5, -133.5], lat = [57.8, 59.0] } ]
+label_min_flow = 30
+
+[[override]]
+river = "R58.425N135.775W"
+keep = true
+why = "gauge Salmon (Gustavus) (15057596) matches it; below the 90 % share cut, kept so the USGS flow is used"
+
+[[override]]
+river = "R55.375N131.175W"
+keep = true
+why = "gauge Fish C (Ketchikan) (15072000) matches it; below the 90 % share cut, kept so the USGS flow is used"
+
+[[override]]
+river = "R55.825N133.175W"
+keep = true
+why = "gauge Staney (15081497) matches it; below the 90 % share cut, kept so the USGS flow is used"

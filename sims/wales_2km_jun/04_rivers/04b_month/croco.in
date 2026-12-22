@@ -1,0 +1,361 @@
+title:
+        WALES_2KM_JUN 04b: June 2022, Southeast Alaska / northern BC 139.0-128.5W 50.0-59.0N, ERA5 atmosphere + GLORYS currents + FES tides, 2 km rivers (GloFAS/USGS, sources_2022-06), the month (to 2022-06-30 23:00), hourly 3D u, v
+time_stepping: NTIMES   dt[sec]  NDTFAST  NINFO
+                  360      60     40     10
+S-coord: THETA_S,   THETA_B,    Hc (m)
+           7.0d0      2.0d0      200.d0
+
+start_date:
+2022-06-01 00:00:00
+end_date: 
+2022-06-30 23:00:00
+origin_date:
+1900-01-01 00:00:00
+
+output_time_steps: DT_HIS(H), DT_AVG(H), DT_RST(H)
+                   1.0       24           24 
+grid:  filename
+                 ../sources_2022-06/croco_grd_rivers.nc
+forcing: filename
+                 ../../01_tides/croco_tide_fes2022.nc
+bulk_forcing: filename
+                 ../../03_atmosphere/era5_bulk_2022-05-31T21_2022-07-01T00.nc
+climatology: filename
+                 croco_clm.nc
+boundary: filename
+                 ../../02_currents/croco_bry_mercator_.nc
+initial: NRREC  filename
+          1
+                 ../sources_2022-06/croco_ini_rivers.nc
+restart:          NRST, NRPFRST / filename
+                 14400     -1
+                 croco_rst.nc
+history: LDEFHIS, NWRT, NRPFHIS / filename 
+           T      150       0
+                 croco_his.nc
+averages: NTSAVG, NAVG, NRPFAVG / filename
+            1     1000000     0
+                  croco_avg.nc
+wave_offline:   filename
+              wave_vilaine_201501.nc
+
+primary_history_fields: zeta UBAR VBAR  U  V   wrtT(1:NT)
+                          T    T   T   T  T    30*F
+auxiliary_history_fields: (order from read_inp.F) rho Omega W Akv Akt Aks bvf Visc3d Diff3d HBL HBBL Bostr Bustr Bvstr Wstr UWstr VWstr ...
+                             F   T     F   F   F   F   F   F      F      F   F    F     F     F     F    F     F    30*F
+gls_history_fields:   TKE  GLS  Lscale
+                       F     F    F
+
+primary_averages: zeta UBAR VBAR  U  V   wrtT(1:NT)
+                   T    T    T    T  T   2*T 28*F
+auxiliary_averages: (order from read_inp.F) rho Omega W Akv Akt Aks bvf Visc3d Diff3d HBL HBBL Bostr Bustr Bvstr Wstr UWstr VWstr Shflx Swflx rsw rlw lat sen ...
+                     14*F T T T T T T T T T 20*F
+gls_averages:   TKE  GLS  Lscale
+                 F     F    F
+
+rho0:
+      1025.d0
+
+lateral_visc:   VISC2,    VISC4    [m^2/sec for all]
+                 0.0       0.
+
+tracer_diff2: TNU2(1:NT)           [m^2/sec for all]
+               30*0.d-2 
+
+tracer_diff4: TNU4(1:NT)           [m^4/sec for all]
+               30*0.d11
+
+vertical_mixing: Akv_bak, Akt_bak [m^2/sec]
+                   0.d0    30*0.d0
+
+bottom_drag:     RDRG [m/s],  RDRG2,  Zob [m],  Cdb_min, Cdb_max
+                 0.0d-4      1.d-3    3.5d-4     1.d-4    1.d-2 
+
+gamma2:
+                 1.d0
+
+sponge:          X_SPONGE [m],    V_SPONGE [m^2/sec]
+                    XXX               XXX  
+
+nudg_cof:    TauT_in, TauT_out, TauM_in, TauM_out  [days for all]
+                1.       360.      3.      360.
+
+surf:   ldefsurf, nwrtsurf, nrpfsurf /filename
+                   T          0        0
+    croco_surf.nc
+
+surf_avg: ldefsurf_avg  ntssurf_avg  nwrtsurf_avg  nprfsurf_avg /filename
+               F          1           4          0
+    croco_surf_avg.nc
+
+surf_history_fields: surf
+                            T
+
+surf_average_fields: surf_avg
+                            T
+stations: LDEFSTA, NSTA, NRPFSTA / inpname, hisname
+             T      400      0
+                                    stations.in
+     CROCO_FILES/stations.nc
+station_fields:  Grdvar Temp Salt Rho Vel
+                   T     T    T    T   T
+
+sediments_mustang: input file (Dhysed Channel / Mustang sediment model)
+               MUSTANG_NAMELIST/parasubstance_MUSTANG_vilaine.txt
+               MUSTANG_NAMELIST/paraMUSTANGV1_vilaine.txt
+
+psource:   Nsrc  Isrc  Jsrc  Dsrc  Qbar [m3/s]    Lsrc        Tsrc
+            2
+                  167  56     0   -200.            T T      20. 0.
+                  91   99     0    -200.            T T      20. 0.
+
+psource_ncfile:   Nsrc  Isrc  Jsrc  Dsrc qbardir  Lsrc  Tsrc   runoff file name
+                  ../sources_2022-06/croco_runoff.nc
+                  243
+                    261   228  0  -1   T T   7.37  0.00
+                    157   444  0  -1   T T   7.37  0.00
+                    231   338  0  -1   T T   6.67  0.00
+                    264   279  0  -1   T T   7.37  0.00
+                    267   277  0  -1   T T   7.37  0.00
+                    299   225  1  -1   T T   7.37  0.00
+                    234   325  1  -1   T T   7.37  0.00
+                    265   274  0  -1   T T   7.37  0.00
+                    267   275  0  -1   T T   7.37  0.00
+                    262   273  1   1   T T   7.37  0.00
+                    260   274  1   1   T T   7.37  0.00
+                    261   274  1   1   T T   7.37  0.00
+                    267   276  0  -1   T T   7.37  0.00
+                    265   278  0  -1   T T   7.37  0.00
+                    188   365  1  -1   T T   7.37  0.00
+                    189   364  1  -1   T T   7.37  0.00
+                    190   364  1  -1   T T   7.37  0.00
+                    194   363  0  -1   T T   7.37  0.00
+                    193   366  1  -1   T T   7.37  0.00
+                    189   365  0   1   T T   7.37  0.00
+                    192   367  1  -1   T T   7.37  0.00
+                    188   368  1  -1   T T   7.37  0.00
+                    191   369  1  -1   T T   7.37  0.00
+                    189   370  1  -1   T T   7.37  0.00
+                    190   370  1  -1   T T   7.37  0.00
+                    191   374  0  -1   T T   7.37  0.00
+                    192   375  0  -1   T T   7.37  0.00
+                    144   467  1  -1   T T   8.16  0.00
+                    146   465  1  -1   T T   8.27  0.00
+                    181   395  0  -1   T T   7.37  0.00
+                    253   222  1   1   T T   7.37  0.00
+                    257   223  0  -1   T T   7.37  0.00
+                    261   223  0  -1   T T   7.37  0.00
+                    252   223  1   1   T T   7.37  0.00
+                    257   224  0  -1   T T   7.37  0.00
+                    261   224  0  -1   T T   7.37  0.00
+                    251   225  0   1   T T   7.37  0.00
+                    257   225  0  -1   T T   7.37  0.00
+                    261   225  0  -1   T T   7.37  0.00
+                    251   226  0   1   T T   7.37  0.00
+                    256   226  0  -1   T T   7.37  0.00
+                    257   226  1   1   T T   7.37  0.00
+                    261   226  0  -1   T T   7.37  0.00
+                    261   227  0  -1   T T   7.37  0.00
+                    255   231  1  -1   T T   7.37  0.00
+                    256   231  1  -1   T T   7.37  0.00
+                    259   229  0  -1   T T   7.37  0.00
+                    254   231  1  -1   T T   7.37  0.00
+                    254   231  0  -1   T T   7.37  0.00
+                    256   232  0  -1   T T   7.37  0.00
+                    255   233  0  -1   T T   7.37  0.00
+                    255   234  0  -1   T T   7.37  0.00
+                    255   235  0  -1   T T   7.37  0.00
+                    145   467  1  -1   T T   8.28  0.00
+                    219   345  0  -1   T T   7.37  0.00
+                    235   281  0  -1   T T   7.37  0.00
+                    147   461  0  -1   T T   8.46  0.00
+                    142   465  1  -1   T T   8.46  0.00
+                    148   462  0  -1   T T   8.46  0.00
+                    143   466  1  -1   T T   8.46  0.00
+                    155   453  0  -1   T T   7.37  0.00
+                    261   331  1  -1   T T   7.37  0.00
+                     90   493  0  -1   T T   7.37  0.00
+                    264   304  0  -1   T T   7.37  0.00
+                    259   266  0  -1   T T   7.37  0.00
+                    117   491  1  -1   T T   7.37  0.00
+                    260   315  1  -1   T T   7.37  0.00
+                    191   382  1  -1   T T   7.37  0.00
+                    242   300  1  -1   T T   7.37  0.00
+                    128   465  1  -1   T T   7.37  0.00
+                    181   417  0  -1   T T   7.37  0.00
+                    303   214  0  -1   T T   7.37  0.00
+                    107   488  0   1   T T   7.37  0.00
+                    304   190  1   1   T T   7.37  0.00
+                    102   474  1  -1   T T   7.37  0.00
+                    121   488  0  -1   T T   7.37  0.00
+                    172   398  0  -1   T T   7.37  0.00
+                    183   388  0  -1   T T   7.37  0.00
+                     78   468  1  -1   T T   7.37  0.00
+                    292   215  0   1   T T   7.37  0.00
+                    205   355  0  -1   T T   7.37  0.00
+                    255   324  0   1   T T   7.37  0.00
+                    256   315  1   1   T T   7.37  0.00
+                    288   211  0   1   T T   7.37  0.00
+                    260   331  1  -1   T T   3.25  0.00
+                    254   321  0   1   T T   7.37  0.00
+                    244   312  0  -1   T T   7.37  0.00
+                     72   499  1  -1   T T   7.37  0.00
+                     71   466  1  -1   T T   7.37  0.00
+                    263   302  0  -1   T T   7.37  0.00
+                    213   349  1  -1   T T   7.37  0.00
+                    169   442  1  -1   T T   7.37  0.00
+                    292   214  0   1   T T   7.37  0.00
+                     76   496  0   1   T T   7.37  0.00
+                    252   254  0  -1   T T   7.37  0.00
+                    226   338  1  -1   T T   7.37  0.00
+                    232   335  0  -1   T T   7.37  0.00
+                    162   444  1  -1   T T   7.37  0.00
+                    125   449  0  -1   T T   7.37  0.00
+                    173   437  0  -1   T T   7.37  0.00
+                    300   199  0  -1   T T   7.37  0.00
+                    255   310  0   1   T T   7.37  0.00
+                    268   289  0  -1   T T   7.37  0.00
+                    108   479  0   1   T T   7.37  0.00
+                    299   205  0  -1   T T   7.37  0.00
+                     71   479  0   1   T T   7.37  0.00
+                    256   305  0   1   T T   7.37  0.00
+                    216   343  0  -1   T T   7.37  0.00
+                    171   409  1  -1   T T   7.37  0.00
+                    164   421  0  -1   T T   7.37  0.00
+                     93   480  0  -1   T T   7.37  0.00
+                    104   496  0   1   T T   7.37  0.00
+                    254   319  0   1   T T   7.37  0.00
+                     61   492  1   1   T T   7.37  0.00
+                    220   324  0  -1   T T   7.37  0.00
+                    117   403  1   1   T T   7.37  0.00
+                     59   470  1  -1   T T   7.37  0.00
+                    131   419  0  -1   T T   7.37  0.00
+                    264   327  0  -1   T T   7.37  0.00
+                    113   391  0  -1   T T   7.37  0.00
+                    266   295  0  -1   T T   7.37  0.00
+                    281   202  0   1   T T   7.37  0.00
+                    169   427  1  -1   T T   7.37  0.00
+                     64   466  0  -1   T T   7.37  0.00
+                     43   485  1  -1   T T   7.37  0.00
+                     69   487  0   1   T T   7.37  0.00
+                    140   463  1  -1   T T   7.37  0.00
+                    276   196  1  -1   T T   7.37  0.00
+                    157   442  0  -1   T T   7.37  0.00
+                     91   485  0  -1   T T   7.37  0.00
+                    128   438  0  -1   T T   7.37  0.00
+                    265   297  0  -1   T T   7.37  0.00
+                    124   474  0  -1   T T   7.37  0.00
+                     92   475  1  -1   T T   7.37  0.00
+                    204   203  0   1   T T   7.37  0.00
+                    183   391  0  -1   T T   7.37  0.00
+                    109   477  0   1   T T   7.37  0.00
+                    223   311  1  -1   T T   7.37  0.00
+                    123   380  0   1   T T   7.37  0.00
+                    302   188  1   1   T T   7.37  0.00
+                    210   331  1  -1   T T   7.37  0.00
+                    166   413  0  -1   T T   7.37  0.00
+                     53   491  0   1   T T   7.37  0.00
+                    107   469  0  -1   T T   7.37  0.00
+                    207   342  1   1   T T   7.37  0.00
+                    200   360  0  -1   T T   7.37  0.00
+                    256   291  0   1   T T   7.37  0.00
+                    232   330  0  -1   T T   7.37  0.00
+                    147   457  0  -1   T T   7.37  0.00
+                    299   182  1  -1   T T   7.37  0.00
+                    228   321  0   1   T T   7.37  0.00
+                     32   495  1  -1   T T   7.37  0.00
+                    300   190  1   1   T T   7.37  0.00
+                    163   437  0   1   T T   7.37  0.00
+                    105   491  0   1   T T   7.37  0.00
+                    121   482  0  -1   T T   7.37  0.00
+                     48   482  0  -1   T T   7.37  0.00
+                    166   429  0  -1   T T   7.37  0.00
+                     30   498  1  -1   T T   7.37  0.00
+                    127   441  0  -1   T T   7.37  0.00
+                    128   432  0  -1   T T   7.37  0.00
+                    263   305  0  -1   T T   7.37  0.00
+                    136   446  0   1   T T   7.37  0.00
+                     82   451  1   1   T T   7.37  0.00
+                    109   403  0  -1   T T   7.37  0.00
+                    173   422  1  -1   T T   7.37  0.00
+                    302   218  0  -1   T T   7.37  0.00
+                    110   471  0   1   T T   7.37  0.00
+                    257   299  0   1   T T   7.37  0.00
+                    297   221  1  -1   T T   7.37  0.00
+                     63   491  1   1   T T   7.37  0.00
+                    150   451  0   1   T T   7.37  0.00
+                     91   443  0   1   T T   7.37  0.00
+                    221   328  1   1   T T   7.37  0.00
+                    147   452  0  -1   T T   7.37  0.00
+                    128   435  0  -1   T T   7.37  0.00
+                     88   454  1   1   T T   7.37  0.00
+                    128   424  1  -1   T T   7.37  0.00
+                    213   343  0  -1   T T   7.37  0.00
+                    188   316  0   1   T T   7.37  0.00
+                    231   310  0   1   T T   7.37  0.00
+                    215   316  0  -1   T T   7.37  0.00
+                    109   385  0  -1   T T   7.37  0.00
+                    216   334  1  -1   T T   7.37  0.00
+                    303   221  0  -1   T T   7.37  0.00
+                    135   439  0   1   T T   7.37  0.00
+                    283   206  1  -1   T T   7.37  0.00
+                    136   444  0   1   T T   7.37  0.00
+                    227   302  1  -1   T T   7.37  0.00
+                    195   364  1  -1   T T   7.37  0.00
+                    183   394  0  -1   T T   7.37  0.00
+                     96   448  0   1   T T   7.37  0.00
+                    253   237  0  -1   T T   7.37  0.00
+                    239   318  1   1   T T   7.37  0.00
+                    263   324  0  -1   T T   7.37  0.00
+                    300   171  0   1   T T   7.37  0.00
+                    132   454  0  -1   T T   7.37  0.00
+                    216   310  0  -1   T T   7.37  0.00
+                    173   438  0  -1   T T   7.37  0.00
+                    121   391  0   1   T T   7.37  0.00
+                    112   466  0   1   T T   7.37  0.00
+                     75   465  0   1   T T   7.37  0.00
+                    182   197  1  -1   T T   7.37  0.00
+                    271   205  0  -1   T T   7.37  0.00
+                    254   260  0  -1   T T   7.37  0.00
+                    261   310  0  -1   T T   7.37  0.00
+                    219   344  0  -1   T T   7.37  0.00
+                    261   289  1   1   T T   7.37  0.00
+                    169   405  1   1   T T   7.37  0.00
+                    289   174  1  -1   T T   7.37  0.00
+                    120   394  0   1   T T   7.37  0.00
+                    149   449  0   1   T T   7.37  0.00
+                    253   273  1   1   T T   7.37  0.00
+                    263   201  0  -1   T T   7.37  0.00
+                    146   455  0  -1   T T   7.37  0.00
+                    222   311  1  -1   T T   7.37  0.00
+                    300   212  1   1   T T   7.37  0.00
+                    174   310  0  -1   T T   7.37  0.00
+                    241   309  1   1   T T   7.37  0.00
+                     46   477  1  -1   T T   7.37  0.00
+                    297   188  0  -1   T T   7.37  0.00
+                    115   379  1  -1   T T   7.37  0.00
+                     71   499  1  -1   T T   7.37  0.00
+                    245   296  0  -1   T T   7.37  0.00
+                    239   314  1  -1   T T   7.37  0.00
+                    220   321  0  -1   T T   7.37  0.00
+                    246   219  1  -1   T T   7.37  0.00
+                    301   143  0  -1   T T   7.37  0.00
+                     81   491  0   1   T T   7.37  0.00
+                    304   193  1  -1   T T   7.37  0.00
+                    121   388  0   1   T T   7.37  0.00
+                    290   160  0  -1   T T   7.37  0.00
+                    166   436  1   1   T T   7.37  0.00
+                    281   196  0   1   T T   7.37  0.00
+                     52   473  1  -1   T T   7.37  0.00
+                    256   309  1  -1   T T   7.37  0.00
+                    118   401  0   1   T T   7.37  0.00
+                    105   499  0   1   T T   7.37  0.00
+                    291   182  0  -1   T T   7.37  0.00
+                    110   399  0  -1   T T   7.37  0.00
+                     94   470  1  -1   T T   6.95  0.00
+                    172   324  0  -1   T T  14.12  0.00
+                    175   335  1   1   T T  17.00  0.00
+
+online:    byear  bmonth recordsperday byearend bmonthend / data path
+           2014   12      24             2016     1
+   met_vilaine_201501.nc

@@ -1,0 +1,7 @@
+# Track the plan, settings and scripts; input files are rebuilt by them.
+*
+!*/
+!.gitignore
+!*.md
+!*.ini
+!*.py
